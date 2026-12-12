@@ -10,7 +10,7 @@
 //
 // Footage goes to demo/assets/clips/<name>.mp4 (2560x1440, every frame a keyframe so the
 // video page can seek it exactly) with <name>.json holding the moments worth cutting on.
-// The profile lives in RECORDER_PROFILE (default: the session scratchpad), never in the repo.
+// The profile lives in RECORDER_PROFILE (default: the system temp folder), never in the repo.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
