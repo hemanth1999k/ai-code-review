@@ -1,5 +1,7 @@
 # Models and providers
 
+<p align="center"><img src="images/any-model.png" alt="Any provider, per review or per role" width="860"></p>
+
 ## Providers
 
 Set a key for one or more. Each is used only when it has a key.

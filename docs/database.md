@@ -2,6 +2,8 @@
 
 The database is **optional**. Without it the app works, and the pull request itself is the memory (a replied-to finding isn't raised again on that pull request). With it you get review history, cross-pull-request memory, and team notes.
 
+<p align="center"><img src="images/memory.png" alt="Memory: a 'by design' reply is remembered" width="860"></p>
+
 ## Turn it on
 
 1. Create any Postgres database: Neon, Supabase, Vercel Postgres, RDS, or local (`docker run -e POSTGRES_PASSWORD=pw -p 5432:5432 postgres`).

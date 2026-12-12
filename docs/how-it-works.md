@@ -2,6 +2,8 @@
 
 What happens, step by step, from the moment someone asks for a review to the comments landing on the pull request.
 
+<p align="center"><img src="images/pipeline.png" alt="The review pipeline" width="860"></p>
+
 ## 1. Someone asks
 
 Two entry points, the same pipeline behind both:
