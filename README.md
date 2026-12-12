@@ -17,9 +17,7 @@ Self-hosted. MIT licensed. Works with Claude, ChatGPT, Gemini, or any OpenAI-com
 
 ## See it work
 
-A real review of a real pull request with three deliberate security bugs, from the web app to the comments on GitHub. [▶ Watch the full 1:44 demo](https://github.com/hemanth1999k/ai-code-review/releases/latest) (with narration).
-
-<p align="center"><img src="docs/images/demo-run.gif" alt="The web app: paste a pull request link, turn on deep review, press Review and post; the agents work and the verifier confirms five findings" width="860"></p>
+A real review of a real pull request with three deliberate security bugs, landing on GitHub. [▶ Watch the full 1:44 demo](https://github.com/hemanth1999k/ai-code-review/releases/latest) (with narration).
 
 <p align="center"><img src="docs/images/demo-github.gif" alt="On GitHub: each finding opens on its changed line with the problem, impact, exploit and fix" width="860"></p>
 
@@ -27,7 +25,7 @@ A real review of a real pull request with three deliberate security bugs, from t
 
 ## What it does
 
-<p align="center"><img src="docs/images/pipeline.png" alt="Ask, triage, four specialists in parallel, verifier, team memory, then comments on the pull request" width="900"></p>
+<p align="center"><img src="docs/images/review-team.png" alt="The review team on a real pull request: triage, four specialist agents with their models and findings, and the verifier confirming five findings" width="900"></p>
 
 - **Specialist agents.** Security, correctness, reliability/performance and bloat each get their own brief and may only report their own kind of problem. The security agent traces untrusted input to dangerous code and reports a CWE and an exploit scenario.
 - **A verifier.** A strong model checks every Medium-or-worse finding against the code and drops the ones it can refute, so false alarms don't reach your pull request.
@@ -41,24 +39,6 @@ A real review of a real pull request with three deliberate security bugs, from t
 Every finding lands on the line it's about, with the problem, the impact, an exploit for security issues, the fix, the CWE, which agent found it and what the verifier said. One summary comment has the verdict, every issue in a table, the review team, and the cost.
 
 <p align="center"><img src="docs/images/pr-comment.png" alt="A finding as an inline comment on GitHub" width="900"></p>
-
-<p align="center"><img src="docs/images/github-summary.png" alt="The summary comment on GitHub: issues table and review team" width="900"></p>
-
-## The web app
-
-Paste a link, pick the models, and review, or preview without posting anything. The same page shows the review team, what each agent found, and what it cost.
-
-<p align="center"><img src="docs/images/app-review.png" alt="The web app after a review: the summary with its verdict and severity counts" width="900"></p>
-
-<p align="center"><img src="docs/images/app-team.png" alt="The review team in the web app: each agent's model and findings, and the verifier's verdicts" width="900"></p>
-
-## Memory: say "by design" once
-
-<p align="center"><img src="docs/images/memory.png" alt="A teammate replies 'by design' under a finding; the next review leaves it alone and says so" width="900"></p>
-
-## Your model, your keys, your server
-
-<p align="center"><img src="docs/images/any-model.png" alt="Any provider per review or per role, and a five-minute self-hosted setup" width="900"></p>
 
 ## Quick start
 
