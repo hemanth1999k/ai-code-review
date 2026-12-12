@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>AI Code Review — demo</title>
+<style>
+  :root {
+    --bg: #0a0a0b; --panel: #121214; --panel2: #18181b; --line: #26262b; --ink: #f5f5f7; --ink2: #a1a1aa; --ink3: #6b6b74;
+    --accent: #7c9cff; --good: #3ddc97; --bad: #ff5d5d; --high: #ff9f43; --med: #ffd166; --low: #6ea8fe;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace; --sans: -apple-system, "SF Pro Display", "Inter", "Helvetica Neue", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+  .scene { position: absolute; inset: 0; opacity: 0; will-change: opacity, transform; }
+  .glow { position: absolute; width: 1400px; height: 1400px; border-radius: 50%; background: radial-gradient(closest-side, rgba(124,156,255,.16), transparent 70%); left: 260px; top: -300px; pointer-events: none; }
+  .eyebrow { font-family: var(--mono); font-size: 22px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); }
+  .h1 { font-size: 104px; line-height: 1.02; letter-spacing: -.045em; font-weight: 650; }
+  .h2 { font-size: 64px; line-height: 1.06; letter-spacing: -.035em; font-weight: 620; }
+  .muted { color: var(--ink2); }
+  .chip { display: inline-flex; align-items: center; gap: 12px; padding: 14px 24px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-size: 30px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+  .mark { width: 88px; height: 88px; border-radius: 24px; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-family: var(--mono); font-size: 52px; font-weight: 700; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; }
+  .code { font-family: var(--mono); font-size: 25px; line-height: 1.62; white-space: pre; }
+  .add { background: rgba(61,220,151,.09); }
+  .ln { display: inline-block; width: 64px; color: var(--ink3); text-align: right; padding-right: 18px; }
+  .sev { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
+  .sev i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+  .bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .bar > b { display: block; height: 100%; background: var(--accent); }
+  #captions { position: absolute; left: 0; right: 0; bottom: 54px; text-align: center; font-size: 40px; font-weight: 560; letter-spacing: -.01em; z-index: 50; }
+  #captions span { padding: 0 6px; color: rgba(245,245,247,.55); }
+  #captions span.on { color: var(--ink); }
+  #captions .pill { display: inline-block; max-width: 1500px; padding: 14px 28px; border-radius: 18px; background: rgba(10,10,11,.72); backdrop-filter: blur(8px); }
+  #watermark { position: absolute; right: 36px; top: 30px; z-index: 60; font-family: var(--mono); font-size: 20px; color: var(--med); border: 1px solid var(--med); padding: 8px 14px; border-radius: 10px; display: none; }
+  .md b { color: var(--ink); font-weight: 650; }
+  .md p { margin: 0 0 14px; }
+  .tag { font-size: 22px; color: var(--ink2); font-style: italic; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="glow" id="glow"></div>
+  <div id="watermark">SAMPLE DATA — not a real run</div>
+  <div id="captions"></div>
+</div>
+<script>
+/*
+ * The whole video as a function of time: window.render(t) draws the frame at
+ * t seconds, so the renderer can step through it frame by frame and every
+ * render is identical. Data comes from ../assets: run.json (the real review,
+ * fetched off the pull request), timeline.json and captions.json (from voice.mjs).
+ */
+const $ = (html) => { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; };
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = (x) => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const out = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const SEV = { critical: "var(--bad)", high: "var(--high)", medium: "var(--med)", low: "var(--low)" };
+
+async function load(name, fallback) {
+  try { const r = await fetch(`../assets/${name}`, { cache: "no-store" }); if (!r.ok) throw 0; return await r.json(); } catch { return fallback; }
+}
+
+/** Minimal markdown for the bot's comments: bold, italics, paragraphs. The text is escaped first. */
+const md = (s) => esc(s).split(/\n\s*\n/).map((p) => `<p>${p.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|\s)_(.+?)_(\s|$)/g, '$1<span class="tag">$2</span>$3').replace(/`([^`]+)`/g, '<span style="font-family:var(--mono)">$1</span>')}</p>`).join("");
+
+function parseSummary(summary) {
+  const lines = summary.split("\n");
+  const team = [];
+  let verifier = null;
+  let inTeam = false;
+  for (const l of lines) {
+    if (/^\*\*Review team\*\*/.test(l)) { inTeam = true; continue; }
+    if (inTeam && /^- /.test(l)) {
+      const [label, model, detail] = l.slice(2).split(" · ").map((x) => x.replace(/`/g, "").trim());
+      if (/^Verifier/.test(label)) verifier = { model, detail };
+      else team.push({ label, model, detail });
+      continue;
+    }
+    if (inTeam && l.trim() && !/^- /.test(l)) inTeam = false;
+  }
+  const verdict = /### AI Code Review: (.+)/.exec(summary)?.[1] ?? "";
+  const cost = /\$(\d+\.\d+)/.exec(lines.filter((l) => l.includes("asked by")).join(" "))?.[1] ?? null;
+  const tokens = /(\S+) in \/ (\S+) out tokens/.exec(summary);
+  const files = /(\d+) of (\d+) files reviewed/.exec(summary);
+  const counts = /\| (\d+) \| (\d+) \| (\d+) \| (\d+) \|/.exec(summary);
+  const v = verifier ? /(\d+) confirmed, (\d+) refuted and dropped, (\d+) unsure/.exec(verifier.detail) : null;
+  return {
+    team, verifier, verdict, cost, tokens: tokens ? `${tokens[1]} in / ${tokens[2]} out` : null, filesReviewed: files ? files[1] : null,
+    severities: counts ? { critical: +counts[1], high: +counts[2], medium: +counts[3], low: +counts[4] } : null,
+    verified: v ? { confirmed: +v[1], refuted: +v[2], unsure: +v[3] } : null,
+  };
+}
+
+function findingHead(body) {
+  const blocks = body.split(/\n\s*\n/);
+  const head = /\*\*(\S+)\s+(\w+)\s+·\s+(\w+)\*\*/.exec(blocks[0] ?? "");
+  const title = /^\*\*(.+)\*\*$/.exec((blocks[1] ?? "").trim())?.[1] ?? "";
+  const cwe = /CWE-\d+/.exec(body)?.[0] ?? null;
+  return { severity: (head?.[2] ?? "medium").toLowerCase(), area: head?.[3] ?? "", title, cwe, confirmed: /confirmed/i.test(body) };
+}
+
+/** Problem, Exploit and Fix from a posted finding, each cut to its first sentence (marked with …). Nothing is reworded. */
+function excerpt(body) {
+  const first = (t) => { const m = /^(.+?[.!?])(\s|$)/.exec(t.trim()); return m && m[1].length < t.trim().length ? `${m[1]} …` : t.trim(); };
+  const out = [];
+  for (const label of ["Problem", "Exploit", "Fix"]) {
+    const m = new RegExp(`\\*\\*${label}:\\*\\* ([\\s\\S]*?)(?:\\n\\s*\\n|$)`).exec(body);
+    if (m) out.push(`**${label}:** ${first(m[1]).slice(0, 260)}`);
+  }
+  return out.join("\n\n");
+}
+
+/** The changed lines around a finding, from the PR patch. */
+function snippet(run, path, line, around = 4) {
+  const f = run.files.find((x) => x.path === path);
+  if (!f) return [];
+  const rows = [];
+  let n = 0;
+  for (const raw of f.patch.split("\n")) {
+    const h = /^@@ -\d+(?:,\d+)? \+(\d+)/.exec(raw);
+    if (h) { n = +h[1]; continue; }
+    if (raw.startsWith("-")) continue;
+    rows.push({ n, text: raw.slice(1), add: raw.startsWith("+") });
+    n += 1;
+  }
+  const i = rows.findIndex((r) => r.n === line);
+  return i === -1 ? rows.slice(0, around * 2) : rows.slice(Math.max(0, i - around), i + around);
+}
+
+(async function main() {
+  const script = await load("../script.slides.json", { scenes: [] });
+  const run = await load("run.json", null) ?? await load("run.sample.json", null);
+  const timeline = await load("timeline.json", null);
+  const captions = await load("captions.json", null);
+  const stage = document.getElementById("stage");
+  if (!run) { stage.append($(`<div style="padding:80px;font-size:40px">No demo/assets/run.json yet.</div>`)); window.ready = true; return; }
+  if (run.source !== "github") document.getElementById("watermark").style.display = "block";
+  const sum = parseSummary(run.summary);
+  const findings = run.inline.map((c) => ({ ...c, ...findingHead(c.body) })).sort((a, b) => ["critical", "high", "medium", "low"].indexOf(a.severity) - ["critical", "high", "medium", "low"].indexOf(b.severity));
+
+  // Scene timings: from the narration when there is one, else each scene's minimum.
+  let T = timeline;
+  if (!T) { let t = 0; T = { scenes: script.scenes.map((s) => { const r = { id: s.id, start: t, length: s.min ?? 8 }; t += r.length; return r; }) }; T.total = t; }
+  const at = Object.fromEntries(T.scenes.map((s) => [s.id, s]));
+  window.duration = T.total;
+
+  const scenes = {};
+  const add = (id, html) => { const el = $(`<div class="scene" id="s-${id}">${html}</div>`); stage.insertBefore(el, document.getElementById("captions")); scenes[id] = el; return el; };
+
+  // 1 hook --------------------------------------------------------------
+  const HOT = [/ILIKE '%\$\{/, /findUnique\(\{ where: \{ id: req\.params\.id/, /req\.params\.id/];
+  const hot = HOT.map((re) => ({ re, f: run.files.find((f) => re.test(f.patch)) })).find((x) => x.f);
+  const hookFile = hot?.f ?? run.files[0];
+  const hookRows = hookFile ? snippet(run, hookFile.path, (snippet(run, hookFile.path, 0, 99).find((r) => hot?.re.test(r.text)) ?? {}).n, 3) : [];
+  add("hook", `
+    <div style="position:absolute;left:160px;top:250px;width:1600px">
+      <div class="card" id="hook-code" style="padding:34px 40px;position:absolute;right:0;top:-40px;width:1180px;opacity:.0">
+        <div class="eyebrow" style="margin-bottom:18px">${esc(hookFile?.path ?? "")}</div>
+        ${hookRows.map((r) => `<div class="code ${r.add ? "add" : ""}" data-hot="${hot?.re.test(r.text) ? 1 : 0}"><span class="ln">${r.n}</span>${esc(r.text)}</div>`).join("")}
+      </div>
+      <div style="position:absolute;left:0;top:360px">
+        <div class="h1" id="hook-1">Every pull request</div>
+        <div class="h1 muted" id="hook-2">is a chance to ship a hole.</div>
+      </div>
+    </div>`);
+
+  // 2 intro -------------------------------------------------------------
+  add("intro", `
+    <div style="position:absolute;inset:0;display:grid;place-items:center">
+      <div style="text-align:center">
+        <div style="display:flex;align-items:center;gap:30px;justify-content:center" id="intro-brand"><div class="mark">/</div><div class="h1" style="font-size:112px">AI Code Review</div></div>
+        <div class="muted" style="font-size:40px;margin-top:26px" id="intro-sub">An open-source team of AI agents for every pull request.</div>
+        <div style="display:flex;gap:18px;justify-content:center;margin-top:64px" id="intro-models">
+          ${["Claude", "ChatGPT", "Gemini", "Any OpenAI-compatible model"].map((m) => `<div class="chip"><span class="dot"></span>${m}</div>`).join("")}
+        </div>
+        <div style="display:flex;gap:18px;justify-content:center;margin-top:22px" id="intro-hosts">
+          ${["GitHub", "Bitbucket"].map((m) => `<div class="chip" style="font-size:26px;color:var(--ink2)">${m}</div>`).join("")}
+        </div>
+      </div>
+    </div>`);
+
+  // 3 pull request -----------------------------------------------------
+  add("pr", `
+    <div style="position:absolute;left:160px;top:130px;width:1600px">
+      <div class="eyebrow">${esc(run.repo)} · pull request #${run.pr.number}</div>
+      <div class="h2" style="margin-top:16px">${esc(run.pr.title)}</div>
+      <div class="muted" style="font-size:28px;margin-top:14px;font-family:var(--mono)">${esc(run.pr.head)} → ${esc(run.pr.base)}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:48px">
+        <div class="card" style="padding:30px 34px" id="pr-files">
+          <div class="eyebrow" style="margin-bottom:20px">Files changed</div>
+          ${run.files.map((f) => `<div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:27px;padding:10px 0;border-top:1px solid var(--line)"><span>${esc(f.path)}</span><span><span style="color:var(--good)">+${f.additions}</span> <span style="color:var(--bad)">−${f.deletions}</span></span></div>`).join("")}
+        </div>
+        <div style="display:grid;gap:22px;align-content:start">
+          <div class="card" style="padding:26px 30px" id="pr-comment">
+            <div class="muted" style="font-size:24px">Comment on the pull request, or paste its link in the web page</div>
+            <div style="font-family:var(--mono);font-size:44px;margin-top:10px" id="pr-typed"></div>
+          </div>
+          <div class="card" style="padding:26px 30px;display:flex;gap:18px;align-items:center" id="pr-bot">
+            <div class="mark" style="width:56px;height:56px;font-size:30px;border-radius:16px">/</div>
+            <div style="font-size:28px">AI Code Review is reading this pull request<span id="pr-dots"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>`);
+
+  // 4 team ---------------------------------------------------------------
+  const teamRows = (sum.team.length ? sum.team : ["Security agent", "Correctness agent", "Reliability agent", "Bloat agent"].map((label) => ({ label, model: "", detail: "" }))).slice(0, 6);
+  add("team", `
+    <div style="position:absolute;left:160px;top:120px;width:1600px">
+      <div class="eyebrow">The review team</div>
+      <div style="display:grid;grid-template-columns:300px 1fr;gap:60px;margin-top:40px;align-items:center">
+        <div class="card" style="padding:30px" id="team-triage"><div class="eyebrow" style="font-size:18px">Step 1</div><div style="font-size:38px;font-weight:620;margin-top:8px">Triage</div><div class="muted" style="font-size:24px;margin-top:8px">who reads what</div></div>
+        <div style="display:grid;gap:18px">
+          ${teamRows.map((r, i) => `
+            <div class="card team-row" data-i="${i}" style="padding:22px 28px;display:grid;grid-template-columns:360px 1fr 300px;gap:24px;align-items:center">
+              <div style="font-size:32px;font-weight:600">${esc(r.label)}</div>
+              <div class="bar"><b style="width:0%"></b></div>
+              <div style="text-align:right"><div style="font-family:var(--mono);font-size:20px;color:var(--ink3)">${esc(r.model)}</div><div class="team-detail" style="font-size:26px;opacity:0">${esc(r.detail)}</div></div>
+            </div>`).join("")}
+        </div>
+      </div>
+    </div>`);
+
+  // 5 verifier -------------------------------------------------------------
+  const vf = sum.verified ?? { confirmed: findings.length, refuted: 0, unsure: 0 };
+  const chips = [...Array(vf.confirmed).fill("ok"), ...Array(vf.refuted).fill("no"), ...Array(vf.unsure).fill("unsure")];
+  add("verify", `
+    <div style="position:absolute;inset:0;display:grid;place-items:center">
+      <div style="text-align:center">
+        <div class="eyebrow">Step 3 · the verifier</div>
+        <div class="h2" style="margin-top:20px">Tries to prove every finding wrong.</div>
+        <div class="muted" style="font-size:30px;margin-top:14px;font-family:var(--mono)">${esc(sum.verifier?.model ?? "")}</div>
+        <div style="display:flex;gap:22px;justify-content:center;margin-top:60px">
+          ${chips.map((c, i) => `<div class="card vchip" data-k="${c}" data-i="${i}" style="width:150px;height:150px;display:grid;place-items:center;font-size:64px">?</div>`).join("")}
+        </div>
+        <div style="font-size:34px;margin-top:44px" id="verify-count">
+          <span style="color:var(--good)">${vf.confirmed} confirmed</span> · <span style="color:var(--bad)">${vf.refuted} refuted and dropped</span>${vf.unsure ? ` · <span style="color:var(--med)">${vf.unsure} unsure</span>` : ""}
+        </div>
+      </div>
+    </div>`);
+
+  // 6 findings -----------------------------------------------------------
+  const shown = findings.slice(0, 4);
+  add("findings", shown.map((f, i) => {
+    const rows = snippet(run, f.path, f.line, 3);
+    return `
+    <div class="finding" data-i="${i}" style="position:absolute;left:120px;top:90px;width:1680px;opacity:0">
+      <div style="display:flex;align-items:baseline;gap:22px">
+        <span class="sev" style="font-size:30px"><i style="background:${SEV[f.severity] ?? "var(--med)"}"></i>${esc(f.severity[0].toUpperCase() + f.severity.slice(1))} · ${esc(f.area)}</span>
+        ${f.cwe ? `<span class="chip" style="font-size:22px;padding:6px 16px">${esc(f.cwe)}</span>` : ""}
+        ${f.confirmed ? `<span style="color:var(--good);font-size:24px">✔ verified</span>` : ""}
+        <span style="margin-left:auto;font-family:var(--mono);font-size:22px;color:var(--ink3)">${esc(f.path)}:${f.line}</span>
+      </div>
+      <div class="h2" style="font-size:54px;margin-top:14px">${esc(f.title)}</div>
+      <div style="display:grid;grid-template-columns:900px 1fr;gap:34px;margin-top:34px;align-items:start">
+        <div class="card" style="padding:26px 0;overflow:hidden">${rows.map((r) => `<div class="code ${r.add ? "add" : ""}" style="font-size:22px;white-space:pre-wrap;word-break:break-all;padding-left:82px;text-indent:-82px;padding-right:20px;${r.n === f.line ? "outline:2px solid " + (SEV[f.severity] ?? "var(--med)") + ";outline-offset:-2px" : ""}"><span class="ln">${r.n}</span>${esc(r.text)}</div>`).join("")}</div>
+        <div class="card md" style="padding:30px 34px;font-size:27px;line-height:1.45;color:var(--ink2);overflow-wrap:anywhere">${md(excerpt(f.body))}</div>
+      </div>
+    </div>`;
+  }).join(""));
+
+  // 7 memory --------------------------------------------------------------
+  const replied = findings.find((f) => f.replies?.length);
+  const replyText = replied?.replies[0]?.body ?? "By design: this endpoint is staff-only, behind our internal network.";
+  add("memory", `
+    <div style="position:absolute;left:260px;top:200px;width:1400px">
+      <div class="eyebrow">Memory</div>
+      <div class="card" style="padding:28px 32px;margin-top:30px"><span class="sev"><i style="background:${SEV[(replied ?? findings.at(-1) ?? {}).severity] ?? "var(--med)"}"></i></span> <span style="font-size:32px;font-weight:600">${esc((replied ?? findings.at(-1) ?? { title: "A finding" }).title)}</span></div>
+      <div class="card" id="mem-reply" style="padding:26px 32px;margin:18px 0 0 90px;font-size:32px"><span class="muted" style="font-size:24px">${replied ? esc(replied.replies[0].author) : "You"} replied${replied ? "" : " (example)"}</span><div style="margin-top:8px">${esc(replyText)}</div></div>
+      <div id="mem-stamp" style="margin:46px 0 0 90px;font-size:40px;font-weight:620">🧠 Remembered. Not raised again — here or on the next pull request.</div>
+    </div>`);
+
+  // 8 close ----------------------------------------------------------------
+  const sev = sum.severities;
+  add("close", `
+    <div style="position:absolute;inset:0;display:grid;place-items:center">
+      <div style="text-align:center">
+        <div style="display:flex;gap:26px;justify-content:center" id="close-stats">
+          ${[
+            ["Verdict", sum.verdict || "—"],
+            ["Findings", sev ? `${sev.critical + sev.high} high or worse` : `${findings.length}`],
+            ["Tokens", sum.tokens ?? "—"],
+            ["Cost", sum.cost ? `$${sum.cost}` : "capped"],
+          ].map(([k, v]) => `<div class="card" style="padding:26px 34px;min-width:300px"><div class="eyebrow" style="font-size:18px">${k}</div><div style="font-size:34px;font-weight:600;margin-top:10px">${esc(v)}</div></div>`).join("")}
+        </div>
+        <div style="display:flex;align-items:center;gap:30px;justify-content:center;margin-top:90px" id="close-brand"><div class="mark">/</div><div class="h1" style="font-size:96px">AI Code Review</div></div>
+        <div class="muted" style="font-size:36px;margin-top:22px" id="close-sub">Open source · MIT · Bring your own model</div>
+      </div>
+    </div>`);
+
+  // Captions: AssemblyAI words when present, else the script spread over each scene.
+  let words = captions?.words;
+  if (!words) {
+    words = [];
+    for (const s of script.scenes) {
+      const sc = at[s.id];
+      if (!sc) continue;
+      const list = s.narration.split(/\s+/);
+      const from = sc.voiceStart ?? sc.start + .4;
+      const span = sc.voice ?? sc.length - 1;
+      list.forEach((w, i) => words.push({ text: w, start: from + (span * i) / list.length, end: from + (span * (i + 1)) / list.length }));
+    }
+  }
+  // Group words into caption phrases of up to ~9 words, breaking at sentence ends.
+  const phrases = [];
+  let cur = [];
+  for (const w of words) {
+    cur.push(w);
+    if (cur.length >= 9 || /[.!?]$/.test(w.text)) { phrases.push(cur); cur = []; }
+  }
+  if (cur.length) phrases.push(cur);
+  const capEl = document.getElementById("captions");
+
+  // Findings cards switch when the narration names each one: the first word in the
+  // scene that matches each cue. Without word timings, an even split.
+  const fScene = at.findings;
+  const cues = (script.scenes.find((x) => x.id === "findings")?.cues ?? []).slice(0, shown.length);
+  const cardStarts = shown.map((_, i) => {
+    const cue = cues[i];
+    const w = cue && captions?.words ? words.find((x) => x.start >= fScene.start && x.start < fScene.start + fScene.length && x.text.toLowerCase().replace(/[^a-z]/g, "").startsWith(cue.toLowerCase())) : null;
+    return w ? w.start - fScene.start - .25 : (fScene.length / Math.max(1, shown.length)) * i;
+  });
+  cardStarts[0] = 0;
+
+  const local = (id, t) => { const s = at[id]; return s ? { lt: t - s.start, len: s.length, on: t >= s.start - .5 && t < s.start + s.length + .5 } : { lt: -1, len: 1, on: false }; };
+  const fade = (lt, len) => Math.min(out(lt / .5), 1 - ease((lt - (len - .45)) / .45));
+
+  window.render = (t) => {
+    for (const [id, el] of Object.entries(scenes)) {
+      const { lt, len, on } = local(id, t);
+      el.style.opacity = on ? clamp(fade(lt, len)) : 0;
+      if (!on) continue;
+      el.style.transform = `scale(${1 + .012 * clamp(lt / len)})`;
+      if (id === "hook") {
+        el.querySelector("#hook-1").style.opacity = out(lt / .8);
+        el.querySelector("#hook-2").style.opacity = out((lt - .9) / .8);
+        const code = el.querySelector("#hook-code");
+        code.style.opacity = .85 * out((lt - .3) / 1);
+        code.style.transform = `translateY(${-30 * ease(lt / len)}px)`;
+        el.querySelectorAll('[data-hot="1"]').forEach((r) => { r.style.background = `rgba(255,93,93,${.12 + .14 * Math.max(0, Math.sin(lt * 5)) * clamp((lt - 2) / 1)})`; });
+      }
+      if (id === "intro") {
+        el.querySelector("#intro-brand").style.cssText += `;opacity:${out(lt / .7)};transform:translateY(${30 * (1 - out(lt / .7))}px)`;
+        el.querySelector("#intro-sub").style.opacity = out((lt - .6) / .7);
+        [...el.querySelector("#intro-models").children].forEach((c, i) => { const p = out((lt - 2 - i * .35) / .5); c.style.opacity = p; c.style.transform = `translateY(${20 * (1 - p)}px)`; });
+        el.querySelector("#intro-hosts").style.opacity = out((lt - 4) / .6);
+      }
+      if (id === "pr") {
+        el.querySelector("#pr-files").style.opacity = out((lt - .4) / .6);
+        const cmd = "/ai-review deep";
+        const n = Math.floor(clamp((lt - 2.2) / 1.4) * cmd.length);
+        el.querySelector("#pr-typed").textContent = cmd.slice(0, n) + (Math.max(0, lt) % 1 < .5 && n < cmd.length ? "▍" : "");
+        el.querySelector("#pr-comment").style.opacity = out((lt - 1.8) / .4);
+        el.querySelector("#pr-bot").style.opacity = out((lt - 4.2) / .5);
+        el.querySelector("#pr-dots").textContent = ".".repeat(1 + (Math.floor(Math.max(0, lt) * 3) % 3));
+      }
+      if (id === "team") {
+        el.querySelector("#team-triage").style.opacity = out(lt / .6);
+        el.querySelectorAll(".team-row").forEach((row, i) => {
+          const p = out((lt - 1.4 - i * .25) / .5);
+          row.style.opacity = p;
+          row.style.transform = `translateX(${40 * (1 - p)}px)`;
+          const fill = ease((lt - 2 - i * .3) / (len * .55));
+          row.querySelector(".bar b").style.width = `${100 * fill}%`;
+          row.querySelector(".team-detail").style.opacity = out((fill - .95) / .05);
+        });
+      }
+      if (id === "verify") {
+        el.querySelectorAll(".vchip").forEach((c) => {
+          const i = +c.dataset.i;
+          const decided = lt > 2 + i * .55;
+          const k = c.dataset.k;
+          c.textContent = decided ? (k === "ok" ? "✔" : k === "no" ? "✕" : "?") : "?";
+          c.style.color = decided ? (k === "ok" ? "var(--good)" : k === "no" ? "var(--bad)" : "var(--med)") : "var(--ink3)";
+          c.style.borderColor = c.style.color;
+          c.style.opacity = decided && k === "no" ? 1 - .7 * clamp((lt - 2.8 - i * .55) / .6) : out((lt - .8 - i * .15) / .4);
+        });
+        el.querySelector("#verify-count").style.opacity = out((lt - 2.4 - chips.length * .55) / .5);
+      }
+      if (id === "findings") {
+        el.querySelectorAll(".finding").forEach((f) => {
+          const i = +f.dataset.i;
+          const per = (i + 1 < cardStarts.length ? cardStarts[i + 1] : len) - cardStarts[i];
+          const l2 = lt - cardStarts[i];
+          f.style.opacity = l2 < 0 || l2 > per ? 0 : Math.min(out(l2 / .45), 1 - ease((l2 - per + .4) / .4));
+          f.style.transform = `translateY(${24 * (1 - out(l2 / .5))}px)`;
+        });
+      }
+      if (id === "memory") {
+        el.querySelector("#mem-reply").style.opacity = out((lt - 1) / .5);
+        const s = out((lt - 3) / .5);
+        el.querySelector("#mem-stamp").style.cssText += `;opacity:${s};transform:scale(${.96 + .04 * s})`;
+      }
+      if (id === "close") {
+        [...el.querySelector("#close-stats").children].forEach((c, i) => { const p = out((lt - .3 - i * .25) / .5); c.style.opacity = p; c.style.transform = `translateY(${20 * (1 - p)}px)`; });
+        el.querySelector("#close-brand").style.opacity = out((lt - 2.2) / .7);
+        el.querySelector("#close-sub").style.opacity = out((lt - 2.9) / .7);
+      }
+    }
+    document.getElementById("glow").style.transform = `translate(${Math.sin(t / 6) * 120}px, ${Math.cos(t / 7) * 80}px)`;
+    const ph = phrases.find((p) => t >= p[0].start - .05 && t <= p[p.length - 1].end + .35);
+    capEl.innerHTML = ph ? `<div class="pill">${ph.map((w) => `<span class="${t >= w.start ? "on" : ""}">${esc(w.text)}</span>`).join("")}</div>` : "";
+  };
+
+  window.render(0);
+  window.ready = true;
+})();
+</script>
+</body>
+</html>

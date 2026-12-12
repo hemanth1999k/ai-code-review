@@ -1,0 +1,68 @@
+{
+  "total": 103.52,
+  "scenes": [
+    {
+      "id": "hook",
+      "start": 0,
+      "length": 7.72,
+      "voiceStart": 0.4,
+      "voice": 6.72
+    },
+    {
+      "id": "intro",
+      "start": 7.72,
+      "length": 13.24,
+      "voiceStart": 8.12,
+      "voice": 12.24
+    },
+    {
+      "id": "trigger",
+      "start": 20.96,
+      "length": 10.68,
+      "voiceStart": 21.36,
+      "voice": 9.68
+    },
+    {
+      "id": "team",
+      "start": 31.64,
+      "length": 17.88,
+      "voiceStart": 32.04,
+      "voice": 16.88
+    },
+    {
+      "id": "summary",
+      "start": 49.519999999999996,
+      "length": 14.92,
+      "voiceStart": 49.919999999999995,
+      "voice": 13.92
+    },
+    {
+      "id": "findings",
+      "start": 64.44,
+      "length": 14.2,
+      "voiceStart": 64.84,
+      "voice": 13.2
+    },
+    {
+      "id": "memory",
+      "start": 78.64,
+      "length": 6.6,
+      "voiceStart": 79.04,
+      "voice": 5.6
+    },
+    {
+      "id": "memory2",
+      "start": 85.24,
+      "length": 11.4,
+      "voiceStart": 85.64,
+      "voice": 10.4
+    },
+    {
+      "id": "close",
+      "start": 96.64,
+      "length": 6.880000000000001,
+      "voiceStart": 97.04,
+      "voice": 4.88
+    }
+  ]
+}

@@ -1,0 +1,246 @@
+{
+  "title": "AI Code Review — launch demo (real footage)",
+  "note": "Every footage scene is a real screen recording of the second (memory) run on hemanth1999k/ai-code-review-demo#1, 2026-12-12: 3 new inline findings + 1 replied finding left alone, 5 confirmed / 0 refuted, 31 lookups, $0.31, 70s. Narration matches it.",
+  "vocabulary": [
+    "AI Code Review",
+    "IDOR",
+    "CWE",
+    "Bitbucket",
+    "GitHub",
+    "Gemini",
+    "ChatGPT",
+    "Claude",
+    "verifier"
+  ],
+  "captionFixes": {
+    "root": "route"
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "narration": "Every pull request is a chance to ship a security hole. Your reviewers are busy. Attackers aren't.",
+      "min": 6
+    },
+    {
+      "id": "intro",
+      "narration": "Meet AI Code Review: an open-source team of AI agents that reviews your pull requests on GitHub and Bitbucket, with Claude, ChatGPT, Gemini, or any model you bring.",
+      "min": 9
+    },
+    {
+      "id": "trigger",
+      "narration": "Here's a real pull request with three new features. Paste its link into AI Code Review, turn on deep review, and press review and post.",
+      "clip": {
+        "name": "app",
+        "url": "localhost:3002",
+        "label": "The AI Code Review app",
+        "segments": [
+          {
+            "from": "start+0.5",
+            "to": "typed",
+            "cam": {
+              "x": 0.46,
+              "y": 0.47,
+              "s": 1.6
+            }
+          },
+          {
+            "from": "typed",
+            "to": "deep+0.5",
+            "cam": {
+              "x": 0.42,
+              "y": 0.61,
+              "s": 1.7
+            }
+          },
+          {
+            "from": "deep+0.5",
+            "to": "submitted+1.2",
+            "cam": {
+              "x": 0.42,
+              "y": 0.67,
+              "s": 1.7
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "team",
+      "narration": "A triage step plans the review. Four specialists work in parallel, on security, correctness, reliability and bloat, searching the whole repository. Then a verifier tries to prove every serious finding wrong. This time, all five held up.",
+      "clip": {
+        "name": "app",
+        "url": "localhost:3002",
+        "segments": [
+          {
+            "from": "submitted+1.2",
+            "to": "done",
+            "fit": true,
+            "badge": "⏩ Sped up {speed} · the real review took {real}",
+            "cam": {
+              "x": 0.42,
+              "y": 0.67,
+              "s": 1.5
+            }
+          },
+          {
+            "from": "done",
+            "to": "done+1.8",
+            "cam": {
+              "x": 0.5,
+              "y": 0.72,
+              "s": 1.2
+            }
+          },
+          {
+            "from": "team",
+            "to": "team+4",
+            "cue": "verifier",
+            "cam": {
+              "x": 0.42,
+              "y": 0.28,
+              "s": 1.55
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "summary",
+      "narration": "On GitHub, it posts one summary: a verdict, every issue in a table, the review team, and what it cost. This one searched the whole repository, made thirty-one lookups, and cost thirty-one cents.",
+      "clip": {
+        "name": "gh-conversation",
+        "url": "github.com/hemanth1999k/ai-code-review-demo/pull/1",
+        "label": "Real GitHub pull request",
+        "segments": [
+          {
+            "from": "summary-0.4",
+            "to": "issues+2.5",
+            "fit": true,
+            "cam": {
+              "x": 0.42,
+              "y": 0.38,
+              "s": 1.4
+            }
+          },
+          {
+            "from": "team-0.2",
+            "to": "team+3",
+            "cue": "team",
+            "cam": {
+              "x": 0.42,
+              "y": 0.3,
+              "s": 1.5
+            }
+          },
+          {
+            "from": "cost-0.6",
+            "to": "cost+2.5",
+            "cue": "made",
+            "cam": {
+              "x": 0.42,
+              "y": 0.5,
+              "s": 1.45
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "findings",
+      "narration": "And it comments right on each changed line. An admin route with no admin check. An invoice anyone can download. A SQL injection. Each one with the exploit, the fix, and its CWE.",
+      "clip": {
+        "name": "gh-files",
+        "url": "github.com/hemanth1999k/ai-code-review-demo/pull/1/files",
+        "label": "Real GitHub pull request",
+        "segments": [
+          {
+            "from": "finding1-1.0",
+            "to": "finding1+6.5",
+            "cam": {
+              "x": 0.7,
+              "y": 0.45,
+              "s": 1.35
+            }
+          },
+          {
+            "from": "finding2+1.4",
+            "to": "finding2+4.6",
+            "cue": "invoice",
+            "cam": {
+              "x": 0.7,
+              "y": 0.42,
+              "s": 1.35
+            }
+          },
+          {
+            "from": "finding4+3.4",
+            "to": "finding4+9.5",
+            "cue": "SQL",
+            "cam": {
+              "x": 0.33,
+              "y": 0.8,
+              "s": 1.3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "memory",
+      "narration": "Disagree with a finding? Reply 'by design', and the team remembers.",
+      "clip": {
+        "name": "gh-files",
+        "url": "github.com/hemanth1999k/ai-code-review-demo/pull/1/files",
+        "label": "Real reply on the pull request",
+        "segments": [
+          {
+            "from": "finding3+0.8",
+            "to": "reply-0.5",
+            "fit": true,
+            "cam": {
+              "x": 0.7,
+              "y": 0.45,
+              "s": 1.3
+            }
+          },
+          {
+            "from": "reply-0.5",
+            "to": "reply+4.4",
+            "cam": {
+              "x": 0.72,
+              "y": 0.5,
+              "s": 1.55
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "memory2",
+      "narration": "The next review left that thread alone, didn't raise it again, and said so in its summary. Add a database, and it remembers across every pull request after it.",
+      "clip": {
+        "name": "gh-conversation",
+        "url": "github.com/hemanth1999k/ai-code-review-demo/pull/1",
+        "label": "Real rerun",
+        "segments": [
+          {
+            "from": "memory-note-1.5",
+            "to": "memory-note+3.5",
+            "fit": true,
+            "cam": {
+              "x": 0.4,
+              "y": 0.45,
+              "s": 1.6
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "narration": "AI Code Review. Open source. Bring your own model.",
+      "min": 6,
+      "tail": 1.6
+    }
+  ]
+}

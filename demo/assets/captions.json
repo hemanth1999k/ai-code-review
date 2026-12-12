@@ -1,0 +1,1114 @@
+{
+  "words": [
+    {
+      "text": "Every",
+      "start": 0.48,
+      "end": 0.728
+    },
+    {
+      "text": "pull",
+      "start": 0.76,
+      "end": 0.957
+    },
+    {
+      "text": "request",
+      "start": 0.957,
+      "end": 1.42
+    },
+    {
+      "text": "is",
+      "start": 1.5,
+      "end": 1.667
+    },
+    {
+      "text": "a",
+      "start": 1.667,
+      "end": 1.735
+    },
+    {
+      "text": "chance",
+      "start": 1.735,
+      "end": 2.03
+    },
+    {
+      "text": "to",
+      "start": 2.03,
+      "end": 2.15
+    },
+    {
+      "text": "ship",
+      "start": 2.15,
+      "end": 2.4
+    },
+    {
+      "text": "a",
+      "start": 2.43,
+      "end": 2.497
+    },
+    {
+      "text": "security",
+      "start": 2.497,
+      "end": 2.977
+    },
+    {
+      "text": "hole.",
+      "start": 2.977,
+      "end": 3.22
+    },
+    {
+      "text": "Your",
+      "start": 3.5,
+      "end": 4.008
+    },
+    {
+      "text": "reviewers",
+      "start": 4.008,
+      "end": 4.53
+    },
+    {
+      "text": "are",
+      "start": 4.53,
+      "end": 4.698
+    },
+    {
+      "text": "busy.",
+      "start": 4.698,
+      "end": 5.01
+    },
+    {
+      "text": "Attackers",
+      "start": 5.075,
+      "end": 6.143
+    },
+    {
+      "text": "aren't.",
+      "start": 6.19,
+      "end": 7.07
+    },
+    {
+      "text": "Meet",
+      "start": 8.23,
+      "end": 8.603
+    },
+    {
+      "text": "AI",
+      "start": 8.603,
+      "end": 8.843
+    },
+    {
+      "text": "Code",
+      "start": 8.843,
+      "end": 9.206
+    },
+    {
+      "text": "Review,",
+      "start": 9.206,
+      "end": 9.64
+    },
+    {
+      "text": "an",
+      "start": 9.88,
+      "end": 10.123
+    },
+    {
+      "text": "open-source",
+      "start": 10.123,
+      "end": 10.859
+    },
+    {
+      "text": "team",
+      "start": 10.859,
+      "end": 11.057
+    },
+    {
+      "text": "of",
+      "start": 11.057,
+      "end": 11.27
+    },
+    {
+      "text": "AI",
+      "start": 11.28,
+      "end": 11.53
+    },
+    {
+      "text": "agents",
+      "start": 11.53,
+      "end": 12.118
+    },
+    {
+      "text": "that",
+      "start": 12.118,
+      "end": 12.397
+    },
+    {
+      "text": "reviews",
+      "start": 12.397,
+      "end": 12.703
+    },
+    {
+      "text": "your",
+      "start": 12.703,
+      "end": 12.91
+    },
+    {
+      "text": "pull",
+      "start": 13,
+      "end": 13.137
+    },
+    {
+      "text": "requests",
+      "start": 13.137,
+      "end": 13.67
+    },
+    {
+      "text": "on",
+      "start": 13.68,
+      "end": 13.81
+    },
+    {
+      "text": "GitHub",
+      "start": 13.81,
+      "end": 14.31
+    },
+    {
+      "text": "and",
+      "start": 14.31,
+      "end": 14.53
+    },
+    {
+      "text": "Bitbucket",
+      "start": 14.53,
+      "end": 15.16
+    },
+    {
+      "text": "with",
+      "start": 15.49,
+      "end": 15.65
+    },
+    {
+      "text": "Claude,",
+      "start": 15.71,
+      "end": 16.16
+    },
+    {
+      "text": "ChatGPT,",
+      "start": 16.189,
+      "end": 17.4
+    },
+    {
+      "text": "Gemini,",
+      "start": 17.451,
+      "end": 18.31
+    },
+    {
+      "text": "or",
+      "start": 18.5,
+      "end": 18.694
+    },
+    {
+      "text": "any",
+      "start": 18.73,
+      "end": 18.91
+    },
+    {
+      "text": "model",
+      "start": 18.91,
+      "end": 19.263
+    },
+    {
+      "text": "you",
+      "start": 19.263,
+      "end": 19.443
+    },
+    {
+      "text": "bring.",
+      "start": 19.443,
+      "end": 19.79
+    },
+    {
+      "text": "Here's",
+      "start": 21.42,
+      "end": 21.662
+    },
+    {
+      "text": "a",
+      "start": 21.662,
+      "end": 21.707
+    },
+    {
+      "text": "real",
+      "start": 21.707,
+      "end": 21.95
+    },
+    {
+      "text": "pull",
+      "start": 21.98,
+      "end": 22.186
+    },
+    {
+      "text": "request",
+      "start": 22.186,
+      "end": 22.65
+    },
+    {
+      "text": "with",
+      "start": 22.73,
+      "end": 23.06
+    },
+    {
+      "text": "3",
+      "start": 23.06,
+      "end": 23.17
+    },
+    {
+      "text": "new",
+      "start": 23.17,
+      "end": 23.4
+    },
+    {
+      "text": "features.",
+      "start": 23.42,
+      "end": 23.92
+    },
+    {
+      "text": "Paste",
+      "start": 24.51,
+      "end": 24.77
+    },
+    {
+      "text": "its",
+      "start": 24.77,
+      "end": 24.973
+    },
+    {
+      "text": "link",
+      "start": 24.973,
+      "end": 25.23
+    },
+    {
+      "text": "into",
+      "start": 25.3,
+      "end": 25.58
+    },
+    {
+      "text": "AI",
+      "start": 25.58,
+      "end": 25.803
+    },
+    {
+      "text": "Code",
+      "start": 25.803,
+      "end": 26.166
+    },
+    {
+      "text": "Review,",
+      "start": 26.166,
+      "end": 26.61
+    },
+    {
+      "text": "turn",
+      "start": 27.15,
+      "end": 27.397
+    },
+    {
+      "text": "on",
+      "start": 27.397,
+      "end": 27.53
+    },
+    {
+      "text": "deep",
+      "start": 27.53,
+      "end": 27.78
+    },
+    {
+      "text": "review,",
+      "start": 27.81,
+      "end": 28.28
+    },
+    {
+      "text": "and",
+      "start": 28.48,
+      "end": 28.85
+    },
+    {
+      "text": "press",
+      "start": 28.88,
+      "end": 29.29
+    },
+    {
+      "text": "review",
+      "start": 29.39,
+      "end": 29.823
+    },
+    {
+      "text": "and",
+      "start": 29.823,
+      "end": 30.067
+    },
+    {
+      "text": "post.",
+      "start": 30.1,
+      "end": 30.46
+    },
+    {
+      "text": "A",
+      "start": 31.96,
+      "end": 32.124
+    },
+    {
+      "text": "triage",
+      "start": 32.124,
+      "end": 32.682
+    },
+    {
+      "text": "step",
+      "start": 32.682,
+      "end": 32.94
+    },
+    {
+      "text": "plans",
+      "start": 33.05,
+      "end": 33.36
+    },
+    {
+      "text": "the",
+      "start": 33.41,
+      "end": 33.53
+    },
+    {
+      "text": "review.",
+      "start": 33.53,
+      "end": 33.9
+    },
+    {
+      "text": "4",
+      "start": 34.52,
+      "end": 34.757
+    },
+    {
+      "text": "specialists",
+      "start": 34.757,
+      "end": 35.461
+    },
+    {
+      "text": "work",
+      "start": 35.461,
+      "end": 35.717
+    },
+    {
+      "text": "in",
+      "start": 35.717,
+      "end": 35.818
+    },
+    {
+      "text": "parallel",
+      "start": 35.85,
+      "end": 36.36
+    },
+    {
+      "text": "on",
+      "start": 36.69,
+      "end": 36.858
+    },
+    {
+      "text": "security,",
+      "start": 36.858,
+      "end": 37.421
+    },
+    {
+      "text": "correctness,",
+      "start": 37.421,
+      "end": 38.37
+    },
+    {
+      "text": "reliability,",
+      "start": 38.37,
+      "end": 39.376
+    },
+    {
+      "text": "and",
+      "start": 39.376,
+      "end": 39.62
+    },
+    {
+      "text": "bloat,",
+      "start": 39.62,
+      "end": 40.01
+    },
+    {
+      "text": "searching",
+      "start": 40.126,
+      "end": 40.89
+    },
+    {
+      "text": "the",
+      "start": 40.89,
+      "end": 41.03
+    },
+    {
+      "text": "whole",
+      "start": 41.03,
+      "end": 41.237
+    },
+    {
+      "text": "repository.",
+      "start": 41.237,
+      "end": 42.04
+    },
+    {
+      "text": "Then",
+      "start": 42.52,
+      "end": 42.858
+    },
+    {
+      "text": "a",
+      "start": 42.858,
+      "end": 42.908
+    },
+    {
+      "text": "verifier",
+      "start": 42.908,
+      "end": 43.444
+    },
+    {
+      "text": "tries",
+      "start": 43.46,
+      "end": 43.79
+    },
+    {
+      "text": "to",
+      "start": 43.79,
+      "end": 43.896
+    },
+    {
+      "text": "prove",
+      "start": 43.91,
+      "end": 44.16
+    },
+    {
+      "text": "every",
+      "start": 44.23,
+      "end": 44.463
+    },
+    {
+      "text": "serious",
+      "start": 44.463,
+      "end": 44.89
+    },
+    {
+      "text": "finding",
+      "start": 44.89,
+      "end": 45.363
+    },
+    {
+      "text": "wrong.",
+      "start": 45.363,
+      "end": 46.21
+    },
+    {
+      "text": "This",
+      "start": 46.41,
+      "end": 46.69
+    },
+    {
+      "text": "time,",
+      "start": 46.69,
+      "end": 46.96
+    },
+    {
+      "text": "all",
+      "start": 47.32,
+      "end": 47.69
+    },
+    {
+      "text": "5",
+      "start": 47.69,
+      "end": 47.834
+    },
+    {
+      "text": "held",
+      "start": 47.834,
+      "end": 48.25
+    },
+    {
+      "text": "up.",
+      "start": 48.25,
+      "end": 48.93
+    },
+    {
+      "text": "On",
+      "start": 49.99,
+      "end": 50.15
+    },
+    {
+      "text": "GitHub,",
+      "start": 50.15,
+      "end": 50.69
+    },
+    {
+      "text": "it",
+      "start": 50.8,
+      "end": 50.94
+    },
+    {
+      "text": "posts",
+      "start": 50.98,
+      "end": 51.41
+    },
+    {
+      "text": "one",
+      "start": 51.46,
+      "end": 51.706
+    },
+    {
+      "text": "summary.",
+      "start": 51.706,
+      "end": 52.24
+    },
+    {
+      "text": "A",
+      "start": 52.62,
+      "end": 52.78
+    },
+    {
+      "text": "verdict,",
+      "start": 52.78,
+      "end": 53.14
+    },
+    {
+      "text": "every",
+      "start": 53.69,
+      "end": 53.99
+    },
+    {
+      "text": "issue",
+      "start": 53.99,
+      "end": 54.281
+    },
+    {
+      "text": "in",
+      "start": 54.281,
+      "end": 54.457
+    },
+    {
+      "text": "a",
+      "start": 54.457,
+      "end": 54.55
+    },
+    {
+      "text": "table,",
+      "start": 54.55,
+      "end": 54.95
+    },
+    {
+      "text": "the",
+      "start": 55.32,
+      "end": 55.39
+    },
+    {
+      "text": "review",
+      "start": 55.39,
+      "end": 55.78
+    },
+    {
+      "text": "team,",
+      "start": 55.79,
+      "end": 56.2
+    },
+    {
+      "text": "and",
+      "start": 56.45,
+      "end": 56.613
+    },
+    {
+      "text": "what",
+      "start": 56.613,
+      "end": 56.805
+    },
+    {
+      "text": "it",
+      "start": 56.805,
+      "end": 56.938
+    },
+    {
+      "text": "cost.",
+      "start": 56.938,
+      "end": 57.31
+    },
+    {
+      "text": "This",
+      "start": 57.93,
+      "end": 58.167
+    },
+    {
+      "text": "one",
+      "start": 58.167,
+      "end": 58.335
+    },
+    {
+      "text": "searched",
+      "start": 58.335,
+      "end": 58.685
+    },
+    {
+      "text": "the",
+      "start": 58.73,
+      "end": 58.81
+    },
+    {
+      "text": "whole",
+      "start": 58.81,
+      "end": 59.017
+    },
+    {
+      "text": "repository,",
+      "start": 59.017,
+      "end": 59.83
+    },
+    {
+      "text": "made",
+      "start": 60.18,
+      "end": 60.44
+    },
+    {
+      "text": "31",
+      "start": 60.5,
+      "end": 60.697
+    },
+    {
+      "text": "lookups,",
+      "start": 60.697,
+      "end": 61.43
+    },
+    {
+      "text": "and",
+      "start": 61.77,
+      "end": 61.927
+    },
+    {
+      "text": "cost",
+      "start": 61.95,
+      "end": 62.31
+    },
+    {
+      "text": "31",
+      "start": 62.39,
+      "end": 62.67
+    },
+    {
+      "text": "cents.",
+      "start": 62.67,
+      "end": 63.35
+    },
+    {
+      "text": "And",
+      "start": 64.88,
+      "end": 65.006
+    },
+    {
+      "text": "it",
+      "start": 65.006,
+      "end": 65.1
+    },
+    {
+      "text": "comments",
+      "start": 65.11,
+      "end": 65.605
+    },
+    {
+      "text": "right",
+      "start": 65.605,
+      "end": 65.88
+    },
+    {
+      "text": "on",
+      "start": 65.95,
+      "end": 66.11
+    },
+    {
+      "text": "each",
+      "start": 66.11,
+      "end": 66.415
+    },
+    {
+      "text": "changed",
+      "start": 66.415,
+      "end": 67.026
+    },
+    {
+      "text": "line.",
+      "start": 67.026,
+      "end": 67.38
+    },
+    {
+      "text": "An",
+      "start": 67.76,
+      "end": 67.961
+    },
+    {
+      "text": "admin",
+      "start": 67.98,
+      "end": 68.39
+    },
+    {
+      "text": "route",
+      "start": 68.39,
+      "end": 68.68
+    },
+    {
+      "text": "with",
+      "start": 68.85,
+      "end": 69.15
+    },
+    {
+      "text": "no",
+      "start": 69.15,
+      "end": 69.299
+    },
+    {
+      "text": "admin",
+      "start": 69.299,
+      "end": 69.63
+    },
+    {
+      "text": "check,",
+      "start": 69.63,
+      "end": 69.9
+    },
+    {
+      "text": "an",
+      "start": 70.35,
+      "end": 70.501
+    },
+    {
+      "text": "invoice",
+      "start": 70.52,
+      "end": 71.052
+    },
+    {
+      "text": "anyone",
+      "start": 71.1,
+      "end": 71.523
+    },
+    {
+      "text": "can",
+      "start": 71.54,
+      "end": 71.695
+    },
+    {
+      "text": "download,",
+      "start": 71.695,
+      "end": 72.19
+    },
+    {
+      "text": "a",
+      "start": 72.51,
+      "end": 72.63
+    },
+    {
+      "text": "SQL",
+      "start": 72.63,
+      "end": 72.84
+    },
+    {
+      "text": "injection.",
+      "start": 72.87,
+      "end": 73.51
+    },
+    {
+      "text": "Each",
+      "start": 73.99,
+      "end": 74.24
+    },
+    {
+      "text": "one",
+      "start": 74.24,
+      "end": 74.453
+    },
+    {
+      "text": "with",
+      "start": 74.453,
+      "end": 74.636
+    },
+    {
+      "text": "the",
+      "start": 74.65,
+      "end": 74.766
+    },
+    {
+      "text": "exploit,",
+      "start": 74.78,
+      "end": 75.32
+    },
+    {
+      "text": "the",
+      "start": 75.61,
+      "end": 75.73
+    },
+    {
+      "text": "fix,",
+      "start": 75.81,
+      "end": 76.15
+    },
+    {
+      "text": "and",
+      "start": 76.35,
+      "end": 76.43
+    },
+    {
+      "text": "its",
+      "start": 76.43,
+      "end": 76.67
+    },
+    {
+      "text": "CWE.",
+      "start": 76.67,
+      "end": 77.51
+    },
+    {
+      "text": "Disagree",
+      "start": 79.14,
+      "end": 79.56
+    },
+    {
+      "text": "with",
+      "start": 79.56,
+      "end": 79.768
+    },
+    {
+      "text": "a",
+      "start": 79.768,
+      "end": 79.83
+    },
+    {
+      "text": "finding?",
+      "start": 79.83,
+      "end": 80.43
+    },
+    {
+      "text": "Reply,",
+      "start": 80.72,
+      "end": 81.47
+    },
+    {
+      "text": "\"by",
+      "start": 81.69,
+      "end": 81.94
+    },
+    {
+      "text": "design,\"",
+      "start": 81.94,
+      "end": 82.6
+    },
+    {
+      "text": "and",
+      "start": 82.697,
+      "end": 83.08
+    },
+    {
+      "text": "the",
+      "start": 83.08,
+      "end": 83.263
+    },
+    {
+      "text": "team",
+      "start": 83.263,
+      "end": 83.498
+    },
+    {
+      "text": "remembers.",
+      "start": 83.498,
+      "end": 84.14
+    },
+    {
+      "text": "The",
+      "start": 85.51,
+      "end": 85.823
+    },
+    {
+      "text": "next",
+      "start": 85.823,
+      "end": 86.088
+    },
+    {
+      "text": "review",
+      "start": 86.088,
+      "end": 86.568
+    },
+    {
+      "text": "left",
+      "start": 86.568,
+      "end": 86.84
+    },
+    {
+      "text": "that",
+      "start": 86.84,
+      "end": 87.016
+    },
+    {
+      "text": "thread",
+      "start": 87.016,
+      "end": 87.334
+    },
+    {
+      "text": "alone,",
+      "start": 87.334,
+      "end": 87.79
+    },
+    {
+      "text": "didn't",
+      "start": 87.869,
+      "end": 88.519
+    },
+    {
+      "text": "raise",
+      "start": 88.519,
+      "end": 88.714
+    },
+    {
+      "text": "it",
+      "start": 88.714,
+      "end": 88.819
+    },
+    {
+      "text": "again,",
+      "start": 88.819,
+      "end": 89.35
+    },
+    {
+      "text": "and",
+      "start": 89.56,
+      "end": 89.823
+    },
+    {
+      "text": "said",
+      "start": 89.823,
+      "end": 90.12
+    },
+    {
+      "text": "so",
+      "start": 90.12,
+      "end": 90.32
+    },
+    {
+      "text": "in",
+      "start": 90.32,
+      "end": 90.504
+    },
+    {
+      "text": "its",
+      "start": 90.504,
+      "end": 90.672
+    },
+    {
+      "text": "summary.",
+      "start": 90.672,
+      "end": 91.19
+    },
+    {
+      "text": "Add",
+      "start": 91.69,
+      "end": 91.94
+    },
+    {
+      "text": "a",
+      "start": 91.94,
+      "end": 91.987
+    },
+    {
+      "text": "database,",
+      "start": 91.987,
+      "end": 92.71
+    },
+    {
+      "text": "and",
+      "start": 92.84,
+      "end": 93.016
+    },
+    {
+      "text": "it",
+      "start": 93.016,
+      "end": 93.109
+    },
+    {
+      "text": "remembers",
+      "start": 93.109,
+      "end": 93.528
+    },
+    {
+      "text": "across",
+      "start": 93.528,
+      "end": 93.938
+    },
+    {
+      "text": "every",
+      "start": 93.938,
+      "end": 94.253
+    },
+    {
+      "text": "pull",
+      "start": 94.253,
+      "end": 94.476
+    },
+    {
+      "text": "request",
+      "start": 94.476,
+      "end": 94.96
+    },
+    {
+      "text": "after",
+      "start": 94.96,
+      "end": 95.274
+    },
+    {
+      "text": "it.",
+      "start": 95.274,
+      "end": 96
+    },
+    {
+      "text": "AI",
+      "start": 97.15,
+      "end": 97.507
+    },
+    {
+      "text": "Code",
+      "start": 97.507,
+      "end": 98.008
+    },
+    {
+      "text": "Review.",
+      "start": 98.008,
+      "end": 98.55
+    },
+    {
+      "text": "Open",
+      "start": 99.04,
+      "end": 99.4
+    },
+    {
+      "text": "source.",
+      "start": 99.4,
+      "end": 99.99
+    },
+    {
+      "text": "Bring",
+      "start": 100.154,
+      "end": 100.733
+    },
+    {
+      "text": "your",
+      "start": 100.733,
+      "end": 100.931
+    },
+    {
+      "text": "own",
+      "start": 100.931,
+      "end": 101.09
+    },
+    {
+      "text": "model.",
+      "start": 101.09,
+      "end": 101.52
+    }
+  ]
+}

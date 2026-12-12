@@ -1,0 +1,76 @@
+{
+  "source": "github",
+  "fetchedAt": "2026-12-12T19:22:28.704Z",
+  "repo": "hemanth1999k/ai-code-review-demo",
+  "pr": {
+    "number": 1,
+    "title": "Add invoice PDF download, user search, and admin delete",
+    "body": "Three small features for the billing API:\n\n- Customers can download a PDF copy of an invoice\n- Support can search users by name\n- Admins can delete a user\n\n_This repository is a scratch demo for AI Code Review. The changes contain deliberate security bugs._",
+    "author": "hemanth1999k",
+    "head": "feature/invoice-pdf-and-user-search",
+    "base": "main",
+    "url": "https://github.com/hemanth1999k/ai-code-review-demo/pull/1"
+  },
+  "files": [
+    {
+      "path": "src/routes/admin.ts",
+      "additions": 5,
+      "deletions": 0,
+      "patch": "@@ -7,3 +7,8 @@ export const admin = Router();\n admin.get(\"/admin/users\", requireUser, requireAdmin, async (_req, res) => {\n   res.json(await db.user.findMany());\n });\n+\n+admin.delete(\"/admin/users/:id\", requireUser, async (req, res) => {\n+  await db.user.delete({ where: { id: req.params.id } });\n+  res.status(204).end();\n+});"
+    },
+    {
+      "path": "src/routes/invoices.ts",
+      "additions": 7,
+      "deletions": 0,
+      "patch": "@@ -8,3 +8,10 @@ invoices.get(\"/invoices\", requireUser, async (req, res) => {\n   const rows = await db.invoice.findMany({ where: { ownerId: req.user.id } });\n   res.json(rows);\n });\n+\n+// Customers asked to download a PDF copy of an invoice.\n+invoices.get(\"/invoices/:id/pdf\", requireUser, async (req, res) => {\n+  const invoice = await db.invoice.findUnique({ where: { id: req.params.id } });\n+  if (!invoice) return res.status(404).end();\n+  res.type(\"pdf\").send(invoice.pdf);\n+});"
+    },
+    {
+      "path": "src/routes/users.ts",
+      "additions": 6,
+      "deletions": 0,
+      "patch": "@@ -1,3 +1,9 @@\n import { Router } from \"express\";\n+import { requireUser } from \"../auth\";\n+import { searchUsers } from \"../users/search\";\n \n export const users = Router();\n+\n+users.get(\"/users/search\", requireUser, async (req, res) => {\n+  res.json(await searchUsers(String(req.query.q ?? \"\")));\n+});"
+    },
+    {
+      "path": "src/users/search.ts",
+      "additions": 6,
+      "deletions": 0,
+      "patch": "@@ -0,0 +1,6 @@\n+import { pool } from \"../pg\";\n+\n+export async function searchUsers(name: string) {\n+  const { rows } = await pool.query(`SELECT id, name, email FROM users WHERE name ILIKE '%${name}%' LIMIT 50`);\n+  return rows;\n+}"
+    }
+  ],
+  "inline": [
+    {
+      "id": 4900145978,
+      "path": "src/routes/users.ts",
+      "line": 7,
+      "body": "**🟡 Medium · Security**\n\n**User search (with emails) open to any user, not just support**\n\n**Problem:** The PR says the search is for support staff, but the route checks only `requireUser`. It returns the id, name and email of up to 50 users per query, and an empty `q` matches every user.\n\n**Impact:** Any customer can page through the whole user directory and collect every user's email and id, which helps phishing and the delete and invoice attacks above.\n\n**Exploit:** A customer calls GET /users/search?q=a, then q=b and so on, and collects every user's email and id.\n\n**Fix:** Add a role check that allows only support and admin users. There is no support role helper in src/auth.ts today, so add one shaped like requireAdmin.\n\n_CWE-862 · found by Security agent · ✔ confirmed by claude-opus-5-5: The PR says the search is for support, but the route has only `requireUser` and no role check. It returns id, name and email, and an empty `q` gives `ILIKE '%%'`, which matches every user (up to 50 per query)._",
+      "replies": [
+        {
+          "author": "hemanth1999k",
+          "body": "By design: this endpoint is staff-only, behind our internal network."
+        }
+      ]
+    },
+    {
+      "id": 4900159978,
+      "path": "src/users/search.ts",
+      "line": 4,
+      "body": "**🔴 Critical · Security**\n\n**SQL injection in user search via string interpolation**\n\n**Problem:** The `q` value from `/users/search` in src/routes/users.ts reaches `searchUsers` and is pasted into the SQL text without escaping or parameters. node-postgres runs a query with no parameters through the simple protocol, so stacked statements also work.\n\n**Impact:** An attacker can read any table (password hashes, invoices, tokens), change or delete data, and possibly escalate to admin by updating their own role.\n\n**Exploit:** Any signed-in user (or anyone who can reach the 'internal' endpoint) requests GET /users/search?q=%27%20UNION%20SELECT%20id%2C%20password%2C%20role%20FROM%20users--, which dumps the credentials and roles of every user. A second request, q='; UPDATE users SET role='admin' WHERE id='';--, makes them an admin.\n\n**Fix:** Use a parameterized query: `pool.query(\"SELECT id, name, email FROM users WHERE name ILIKE $1 LIMIT 50\", [`%${escapeLike(name)}%`])`. Also escape `%` and `_` in the input, or use the Prisma `db` client with `contains` and `mode: 'insensitive'`.\n\n_CWE-89 · found by Security agent · ✔ confirmed by claude-opus-5-5: src/routes/users.ts:8 passes `req.query.q` straight to `searchUsers`, guarded only by requireUser. search.ts:4 builds the SQL with template-string interpolation and no parameters, so the injection is reachable by any signed-in user. The co…_",
+      "replies": []
+    },
+    {
+      "id": 4900160020,
+      "path": "src/routes/admin.ts",
+      "line": 11,
+      "body": "**🔴 Critical · Security**\n\n**Admin delete-user route missing requireAdmin check**\n\n**Problem:** The route only uses `requireUser`. The `requireAdmin` check in src/auth.ts (`req.user?.role !== \"admin\"`) is not applied, while the neighbouring GET /admin/users applies both. The router is mounted in src/app.ts with no admin middleware at router level.\n\n**Impact:** Any signed-in user can delete any account, including administrators. This means data loss and denial of service across the whole tenant.\n\n**Exploit:** A regular customer signs in and sends DELETE /admin/users/ for each user id, which they can get from /users/search or by guessing. Every account is removed, admins included, and the platform is locked out.\n\n**Fix:** Add `requireAdmin` after `requireUser`, the same way GET /admin/users does. Consider applying `admin.use(requireUser, requireAdmin)` to the whole router so later routes cannot miss it.\n\n_CWE-862 · found by Security agent · ✔ confirmed by claude-opus-5-5: admin.ts:11 applies only requireUser, while GET /admin/users also applies requireAdmin. src/app.ts mounts the admin router with no router-level admin check, so any authenticated user can delete any user._",
+      "replies": []
+    },
+    {
+      "id": 4900160068,
+      "path": "src/routes/invoices.ts",
+      "line": 14,
+      "body": "**🟠 High · Security**\n\n**IDOR: invoice PDF fetched by id with no ownership check**\n\n**Problem:** The invoice is looked up by the id in the URL alone. Unlike the existing GET /invoices route, which filters on `ownerId: req.user.id`, this route never checks that the invoice belongs to the caller.\n\n**Impact:** Any signed-in customer can download other customers' invoice PDFs, which expose billing details, addresses and amounts.\n\n**Exploit:** Customer A downloads their own invoice PDF and sees its id. They then request GET /invoices//pdf with ids that are guessed, enumerated, or taken from elsewhere (for example via the SQL injection) and receive other customers' invoices.\n\n**Fix:** Restrict the query to the owner, e.g. `db.invoice.findFirst({ where: { id: req.params.id, ownerId: req.user.id } })`, and return 404 when nothing is found.\n\n_CWE-639 · found by Security agent · ✔ confirmed by claude-opus-5-5: invoices.ts:14 calls findUnique by `req.params.id` alone and returns `invoice.pdf` without comparing `ownerId` to `req.user.id`. The existing list route does filter by owner, so this route is a real IDOR._",
+      "replies": []
+    }
+  ],
+  "summary": "### AI Code Review: 🔴 Changes recommended\n\n| 🔴 Critical | 🟠 High | 🟡 Medium | 🔵 Low |\n|:-:|:-:|:-:|:-:|\n| 2 | 1 | 0 | 4 |\n\n**What this pull request does**\n\n- The PR adds three routes: an invoice PDF download, a user search by name using raw SQL through pg, and an admin route to delete a user.\n- In the correctness area, deleting a user who does not exist (or who still has linked rows) fails with an unhandled Prisma error, so the client gets a 500 instead of a 404 or 409.\n- The search query builds its SQL text by pasting in the raw input. A name with an apostrophe, such as O'Brien, breaks the query, and % or _ act as wildcards.\n\n**Issues**\n\n| # | Severity | Area | Where | Issue |\n|:-:|---|---|---|---|\n| 1 | 🔴 Critical | Security | `search.ts:4` | SQL injection in user search via string interpolation |\n| 2 | 🔴 Critical | Security | `admin.ts:11` | Admin delete-user route missing requireAdmin check |\n| 3 | 🟠 High | Security | `invoices.ts:14` | IDOR: invoice PDF fetched by id with no ownership check |\n| 4 | 🔵 Low | Performance | `search.ts:4` | Leading-wildcard ILIKE search scans the whole users table on every request |\n| 5 | 🔵 Low | Maintainability | `search.ts:1` | Search helper bypasses the db layer used by sibling routes |\n| 6 | 🔵 Low | Correctness | `admin.ts:12` | Deleting a missing or still-referenced user returns 500, not 404/409 |\n| 7 | 🔵 Low | Correctness | `search.ts:4` | Search breaks on apostrophes and treats % and _ as wildcards |\n\n_Issues rated 🟡 Medium or worse also have a comment on the line._\n\n**Review team**\n\n- Security agent · `claude-opus-5-5` · 3 findings\n- Correctness agent · `claude-opus-5-5` · 2 findings\n- Reliability agent · `claude-opus-5-5` · 1 finding\n- Bloat agent · `claude-haiku-5-5` · 1 finding\n- Verifier · `claude-opus-5-5` · 5 confirmed, 0 refuted and dropped, 0 unsure\n\n💬 1 earlier issue has replies. It was left in place and not raised again.\n\n**Suggested tests**\n\n- A request to /users/search with q containing a single quote and UNION/stacked payloads returns only matching names and does not raise a SQL error.\n- DELETE /admin/users/:id as a non-admin user returns 403 and the user still exists.\n- GET /invoices/:id/pdf for an invoice owned by another user returns 404 (or 403).\n- DELETE /admin/users/:id for an id that does not exist should return 404, not 500.\n- DELETE /admin/users/:id for a user who owns invoices: assert the intended outcome, either a cascade or a 409.\n- GET /users/search?q=O'Brien should return 200 with matching users.\n\n**What this review couldn't check**\n\n- src/app.ts has no middleware that sets req.user, so I could not see how users are authenticated. I assumed some upstream layer sets req.user.\n- I did not check the format of invoice ids (UUID or sequential) in src/db.ts or the schema, so how easy the invoice IDOR is to enumerate is not confirmed. It is exploitable either way.\n- The finding that user search is open to any signed-in user was already answered (staff-only, internal network) and is not repeated. The SQL injection is a separate defect and still applies behind the internal network.\n- The repository has no Prisma schema, so I could not confirm whether `invoice.pdf` is nullable or whether User→Invoice deletes cascade. If `pdf` is nullable, `res.send(null)` sends an empty 200 response labelled application/pdf instead of a 404. That case is not reported as a finding.\n- I could not check whether Prisma 6 returning `Bytes` as Uint8Array works with Express 5 `res.send` for the PDF body. A runtime test should confirm that the bytes arrive as binary and are not JSON-serialised.\n- The repository has no test files, so none of the new routes are covered.\n- Missing role checks and the missing ownership check on the PDF route are security issues, outside this correctness review. I did not repeat the user-search access finding the team has already answered.\n- The repository has no Prisma schema or SQL migrations, so I could not confirm whether users.name already has a trigram index, or whether `invoice.pdf` is a large column stored inline. If it is stored inline, the existing `findMany` on GET /invoices would load every PDF blob, but that line did not change in this PR.\n- I could not confirm the type of the invoice id. If it is an Int, passing the string `req.params.id` would make Prisma throw a validation error. Express 5 (package.json ^5.1.0) catches rejected handlers, so that would be a 500 response, not a crash.\n- Table sizes and traffic in production are unknown, so the impact of the full scan is an estimate.\n- No repository lookups were run in this response, so I could not check callers of searchUsers, whether other user search code already exists, or whether pg is used elsewhere.\n- I did not confirm that db exposes a user model suitable for the rewrite.\n- The bloat check found no unused exports or wrappers in the supplied files, but that is only within the four supplied files.\n- Auth and validation concerns in the delete and PDF routes were not assessed because they are outside my categories.\n\n---\n\n`ec34b4ec8b1f` · 4 of 4 files reviewed · +24 / −0 lines · claude-opus-5-5 + claude-haiku-5-5, verified by claude-opus… · deep: 31 lookups, whole repository searched · 109.3k in / 17.1k out tokens · $0.31 · asked by John\n\n_No issues found does not mean the change is defect-free._"
+}

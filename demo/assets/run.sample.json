@@ -1,0 +1,59 @@
+{
+  "source": "sample",
+  "repo": "hemanth1999k/ai-code-review-demo",
+  "pr": {
+    "number": 1,
+    "title": "Add invoice PDF download, user search, and admin delete",
+    "head": "feature/invoice-pdf-and-user-search",
+    "base": "main",
+    "author": "hemanth1999k",
+    "url": ""
+  },
+  "files": [
+    {
+      "path": "src/routes/admin.ts",
+      "additions": 5,
+      "deletions": 0,
+      "patch": "@@ -7,3 +7,8 @@ export const admin = Router();\n admin.get(\"/admin/users\", requireUser, requireAdmin, async (_req, res) => {\n   res.json(await db.user.findMany());\n });\n+\n+admin.delete(\"/admin/users/:id\", requireUser, async (req, res) => {\n+  await db.user.delete({ where: { id: req.params.id } });\n+  res.status(204).end();\n+});"
+    },
+    {
+      "path": "src/routes/invoices.ts",
+      "additions": 7,
+      "deletions": 0,
+      "patch": "@@ -8,3 +8,10 @@ invoices.get(\"/invoices\", requireUser, async (req, res) => {\n   const rows = await db.invoice.findMany({ where: { ownerId: req.user.id } });\n   res.json(rows);\n });\n+\n+// Customers asked to download a PDF copy of an invoice.\n+invoices.get(\"/invoices/:id/pdf\", requireUser, async (req, res) => {\n+  const invoice = await db.invoice.findUnique({ where: { id: req.params.id } });\n+  if (!invoice) return res.status(404).end();\n+  res.type(\"pdf\").send(invoice.pdf);\n+});"
+    },
+    {
+      "path": "src/routes/users.ts",
+      "additions": 6,
+      "deletions": 0,
+      "patch": "@@ -1,3 +1,9 @@\n import { Router } from \"express\";\n+import { requireUser } from \"../auth\";\n+import { searchUsers } from \"../users/search\";\n \n export const users = Router();\n+\n+users.get(\"/users/search\", requireUser, async (req, res) => {\n+  res.json(await searchUsers(String(req.query.q ?? \"\")));\n+});"
+    },
+    {
+      "path": "src/users/search.ts",
+      "additions": 6,
+      "deletions": 0,
+      "patch": "@@ -0,0 +1,6 @@\n+import { pool } from \"../pg\";\n+\n+export async function searchUsers(name: string) {\n+  const { rows } = await pool.query(`SELECT id, name, email FROM users WHERE name ILIKE '%${name}%' LIMIT 50`);\n+  return rows;\n+}"
+    }
+  ],
+  "inline": [
+    {
+      "path": "src/users/search.ts",
+      "line": 4,
+      "body": "**🔴 Critical · Security**\n\n**SAMPLE: SQL injection in user search**\n\n**Problem:** Sample text.\n\n**Impact:** Sample impact.\n\n**Exploit:** Sample exploit.\n\n**Fix:** Sample fix.\n\n_CWE-89 · found by Security agent · ✔ confirmed by sample-model: sample reason._",
+      "replies": []
+    },
+    {
+      "path": "src/routes/invoices.ts",
+      "line": 14,
+      "body": "**🟠 High · Security**\n\n**SAMPLE: any user can download any invoice**\n\n**Problem:** Sample text.\n\n**Impact:** Sample impact.\n\n**Exploit:** Sample exploit.\n\n**Fix:** Sample fix.\n\n_CWE-639 · found by Security agent · ✔ confirmed by sample-model: sample reason._",
+      "replies": []
+    },
+    {
+      "path": "src/routes/admin.ts",
+      "line": 11,
+      "body": "**🟠 High · Security**\n\n**SAMPLE: delete route has no admin check**\n\n**Problem:** Sample text.\n\n**Impact:** Sample impact.\n\n**Exploit:** Sample exploit.\n\n**Fix:** Sample fix.\n\n_CWE-862 · found by Security agent · ✔ confirmed by sample-model: sample reason._",
+      "replies": []
+    }
+  ],
+  "summary": "### AI Code Review: 🔴 Changes recommended\n\n| a | b | c | d |\n|:-:|:-:|:-:|:-:|\n| 1 | 2 | 0 | 0 |\n\n**Review team**\n\n- Security agent · `sample-model` · 3 findings\n- Correctness agent · `sample-model` · 0 findings\n- Reliability agent · `sample-model` · 0 findings\n- Bloat agent · `sample-model` · 1 finding\n- Verifier · `sample-strong-model` · 3 confirmed, 1 refuted and dropped, 0 unsure\n\n---\n\n`ec34b4e` · 4 of 4 files reviewed · +24 / −0 lines · sample · 9.9k in / 1.1k out tokens · $0.000 · asked by sample"
+}

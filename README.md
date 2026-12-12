@@ -1,0 +1,87 @@
+# AI Code Review
+
+**An open-source team of AI agents that reviews your pull requests, with the model you choose.**
+
+Comment `/ai-review` on a GitHub or Bitbucket pull request, or paste its link into the web page. A triage step plans the review, four specialist agents review it in parallel, a verifier tries to prove every serious finding wrong, and what survives is posted as comments on the changed lines plus one summary.
+
+Self-hosted. MIT licensed. Works with Claude, ChatGPT, Gemini, or any OpenAI-compatible endpoint (xAI, Mistral, DeepSeek, Groq, OpenRouter, Azure OpenAI, a local Ollama).
+
+> 🎬 **Demo video:** see `demo/` to render it, or the link in the repository description.
+
+---
+
+## What it does
+
+```mermaid
+flowchart LR
+  A["/ai-review<br/>or web page"] --> B["Triage<br/>(cheap model)"]
+  B --> C1["Security agent"]
+  B --> C2["Correctness agent"]
+  B --> C3["Reliability agent"]
+  B --> C4["Bloat agent"]
+  C1 & C2 & C3 & C4 --> D["Merge<br/>(credit who found what)"]
+  D --> E["Verifier<br/>(tries to disprove each finding)"]
+  E --> F["Team memory<br/>(drop what the team dismissed)"]
+  F --> G["Inline comments + summary<br/>on the pull request"]
+```
+
+- **Specialist agents.** Security, correctness, reliability/performance and bloat each get their own brief and may only report their own kind of problem. The security agent traces untrusted input to dangerous code and reports a CWE and an exploit scenario.
+- **A verifier.** A strong model checks every Medium-or-worse finding against the code and drops the ones it can refute, so false alarms don't reach your pull request.
+- **Memory.** Reply "by design" or "handled in middleware" under a finding and it is not raised again: on that pull request, and (with a database) on every later one. Repeated dismissals become proposed rules an admin approves.
+- **Deep review.** `/ai-review deep` lets the agents search the whole repository, read its recent git history, and look up newly added dependencies for known vulnerabilities.
+- **Any model.** Pick per review (`/ai-review gemini`), run several side by side (`/ai-review all`), or set a model per role (`MODEL_SECURITY=claude:claude-opus-5-5`).
+- **Safe by default.** Runs only when asked, refuses a review whose estimated cost is over your cap, hides secret-looking values before anything is sent to a model, treats all code and PR text as untrusted input, and only ever edits its own comments.
+
+## Quick start
+
+Requires Node 20+ and pnpm 10+.
+
+```bash
+git clone https://github.com/hemanth1999k/ai-code-review.git
+cd ai-code-review
+pnpm install
+pnpm dev
+```
+
+Open <http://localhost:3000>. The guided setup takes about five minutes: an admin password, a GitHub or Bitbucket token (checked live against the repositories you list), a model key (checked against the provider), your cost cap, and a first review you can preview without posting anything.
+
+Prefer configuring by hand? `cp .env.example .env.local` and fill it in. The minimum is `REVIEW_REPOS`, one host token, one model key, `ADMIN_PASSWORD` and `SESSION_SECRET`.
+
+Full walkthrough: **[docs/setup.md](docs/setup.md)**.
+
+## How to ask for a review
+
+| On the pull request | Does |
+|---|---|
+| `/ai-review` | Review with the default model |
+| `/ai-review deep` | Also search the repository, its history and its dependencies |
+| `/ai-review claude` · `gpt` · `gemini` · `compat` | Pick the provider |
+| `/ai-review both` · `all` | Several providers side by side, merged into one review |
+
+Or paste the pull request link on the web page and press **Review and post** (or **Preview only**, which posts nothing).
+
+## Documentation
+
+| | |
+|---|---|
+| [How it works](docs/how-it-works.md) | Every step of a review, from the comment to the posted findings |
+| [Setup and deployment](docs/setup.md) | Local, Vercel, tokens and webhooks for GitHub and Bitbucket |
+| [Models and providers](docs/models.md) | Claude, ChatGPT, Gemini, compatible endpoints; a model per agent role |
+| [Database and memory](docs/database.md) | What is stored, the tables, how dismissals and rules work |
+| [Background jobs](docs/background-jobs.md) | Running each agent as a durable step with Inngest |
+| [Configuration](docs/configuration.md) | Every setting, with defaults |
+| [Security](docs/security.md) | What is sent where, prompt-injection defences, permissions |
+| [Evaluation](docs/evaluation.md) | Measuring precision and recall on labelled pull requests |
+| [Architecture](docs/architecture.md) | The code map, and how to add a host or a provider |
+
+## Status
+
+This is an early release. The pipeline is covered by 123 unit tests, and the full flow has been run end to end against real GitHub pull requests with Claude models. The GitHub adapter is newer than the Bitbucket one; Gemini and OpenAI-compatible adapters are tested with mocks only so far. Quality claims need numbers: the [evaluation harness](docs/evaluation.md) is included so you can measure it on your own code.
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE) © Hemanth Dhanasekaran

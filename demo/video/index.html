@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>AI Code Review — demo (real footage)</title>
+<style>
+  :root {
+    --bg: #0a0a0b; --panel: #121214; --line: #26262b; --ink: #f5f5f7; --ink2: #a1a1aa; --ink3: #6b6b74;
+    --accent: #7c9cff; --good: #3ddc97; --bad: #ff5d5d; --high: #ff9f43; --med: #ffd166;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace; --sans: -apple-system, "SF Pro Display", "Inter", "Helvetica Neue", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+  .scene { position: absolute; inset: 0; opacity: 0; }
+  .glow { position: absolute; width: 1500px; height: 1500px; border-radius: 50%; background: radial-gradient(closest-side, rgba(124,156,255,.15), transparent 70%); left: 210px; top: -420px; pointer-events: none; }
+  .eyebrow { font-family: var(--mono); font-size: 22px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); }
+  .h1 { font-size: 104px; line-height: 1.02; letter-spacing: -.045em; font-weight: 650; }
+  .chip { display: inline-flex; align-items: center; gap: 12px; padding: 14px 24px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-size: 30px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+  .mark { width: 88px; height: 88px; border-radius: 24px; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-family: var(--mono); font-size: 52px; font-weight: 700; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; }
+  .code { font-family: var(--mono); font-size: 25px; line-height: 1.62; white-space: pre; }
+  .add { background: rgba(61,220,151,.09); }
+  .ln { display: inline-block; width: 64px; color: var(--ink3); text-align: right; padding-right: 18px; }
+
+  /* A window for real footage. */
+  .win { position: absolute; left: 96px; top: 40px; width: 1728px; height: 1018px; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 40px 120px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08); }
+  .win .bar { position: absolute; left: 0; right: 0; top: 0; height: 46px; background: #ececef; display: flex; align-items: center; gap: 10px; padding: 0 18px; z-index: 2; }
+  .win .bar i { width: 13px; height: 13px; border-radius: 50%; background: #d4d4d8; display: inline-block; }
+  .win .url { margin-left: 18px; flex: 1; max-width: 900px; height: 28px; border-radius: 8px; background: #fff; color: #52525b; font-size: 16px; display: flex; align-items: center; padding: 0 14px; font-family: var(--sans); }
+  .win .view { position: absolute; left: 0; right: 0; top: 46px; bottom: 0; overflow: hidden; background: #fff; }
+  .win video { display: none; }
+  .win canvas { position: absolute; left: 0; top: 0; width: 1728px; height: 972px; transform-origin: 0 0; }
+  .badge { position: absolute; z-index: 5; left: 50%; top: 104px; transform: translateX(-50%); padding: 12px 22px; border-radius: 999px; background: rgba(10,10,11,.88); color: var(--ink); font-size: 26px; font-weight: 560; white-space: nowrap; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+  .label { position: absolute; z-index: 5; right: 128px; top: 104px; padding: 10px 18px; border-radius: 12px; background: rgba(10,10,11,.88); color: var(--ink2); font-family: var(--mono); font-size: 20px; }
+  #captions { position: absolute; left: 0; right: 0; bottom: 70px; text-align: center; font-size: 40px; font-weight: 580; letter-spacing: -.01em; z-index: 50; }
+  #captions span { padding: 0 6px; color: rgba(245,245,247,.6); }
+  #captions span.on { color: var(--ink); }
+  #captions .pill { display: inline-block; max-width: 1500px; padding: 14px 28px; border-radius: 18px; background: rgba(10,10,11,.86); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="glow" id="glow"></div>
+  <div id="captions"></div>
+</div>
+<script>
+/*
+ * The video as a function of time: await window.render(t) draws the frame at t
+ * seconds. Footage scenes show real screen recordings (assets/clips/*.mp4, every
+ * frame a keyframe) at a clip time computed from the scene's segments, with a
+ * camera (zoom and pan) eased between targets. Data: script.json (scenes and
+ * narration), assets/timeline.json and captions.json (voice.mjs), run.json.
+ */
+const $ = (html) => { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; };
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = (x) => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const out = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+async function load(name, fallback) {
+  try { const r = await fetch(`../${name}`, { cache: "no-store" }); if (!r.ok) throw 0; return await r.json(); } catch { return fallback; }
+}
+
+(async function main() {
+  const script = await load("script.json", { scenes: [] });
+  const run = await load("assets/run.json", null);
+  const timeline = await load("assets/timeline.json", null);
+  const captions = await load("assets/captions.json", null);
+  const stage = document.getElementById("stage");
+
+  let T = timeline;
+  if (!T || T.scenes.map((s) => s.id).join() !== script.scenes.map((s) => s.id).join()) {
+    let t = 0; T = { scenes: script.scenes.map((s) => { const r = { id: s.id, start: t, length: s.min ?? 8 }; t += r.length; return r; }) }; T.total = t;
+  }
+  const at = Object.fromEntries(T.scenes.map((s) => [s.id, s]));
+  window.duration = T.total;
+
+  const clipMeta = {};
+  for (const s of script.scenes) if (s.clip && !clipMeta[s.clip.name]) clipMeta[s.clip.name] = await load(`assets/clips/${s.clip.name}.json`, { duration: 0, marks: {} });
+  /** "mark+1.5", "start", "end", or seconds, in clip time. */
+  const ct = (name, v) => {
+    if (typeof v === "number") return v;
+    const m = /^([\w-]+)\s*([+-]\s*[\d.]+)?$/.exec(String(v));
+    const meta = clipMeta[name];
+    const base = m[1] === "start" ? 0 : m[1] === "end" ? meta.duration - .05 : meta.marks[m[1]];
+    if (base === undefined) throw new Error(`No mark "${m[1]}" in clip ${name}`);
+    return clamp(base + (m[2] ? Number(m[2].replace(/\s/g, "")) : 0), 0, meta.duration - .05);
+  };
+
+  const scenes = {};
+  const videos = {};
+  const canvases = {};
+  const add = (id, html) => { const el = $(`<div class="scene" id="s-${id}">${html}</div>`); stage.insertBefore(el, document.getElementById("captions")); scenes[id] = el; return el; };
+
+  // Title cards ---------------------------------------------------------------
+  const hot = run?.files.find((f) => /ILIKE '%\$\{/.test(f.patch));
+  const hookRows = [];
+  if (hot) { let n = 0; for (const raw of hot.patch.split("\n")) { const h = /^@@ -\d+(?:,\d+)? \+(\d+)/.exec(raw); if (h) { n = +h[1]; continue; } if (raw.startsWith("-")) continue; hookRows.push({ n, text: raw.slice(1), add: raw.startsWith("+") }); n += 1; } }
+  const cards = {
+    hook: () => add("hook", `
+      <div style="position:absolute;left:160px;top:250px;width:1600px">
+        <div class="card" id="hook-code" style="padding:34px 40px;position:absolute;right:0;top:-40px;width:1180px;overflow:hidden">
+          <div class="eyebrow" style="margin-bottom:18px">${esc(hot?.path ?? "")}</div>
+          ${hookRows.map((r) => `<div class="code ${r.add ? "add" : ""}" data-hot="${/ILIKE/.test(r.text) ? 1 : 0}"><span class="ln">${r.n}</span>${esc(r.text)}</div>`).join("")}
+        </div>
+        <div style="position:absolute;left:0;top:360px">
+          <div class="h1" id="hook-1">Every pull request</div>
+          <div class="h1" id="hook-2" style="color:var(--ink2)">is a chance to ship a hole.</div>
+        </div>
+      </div>`),
+    intro: () => add("intro", `
+      <div style="position:absolute;inset:0;display:grid;place-items:center">
+        <div style="text-align:center;margin-top:-80px">
+          <div style="display:flex;align-items:center;gap:30px;justify-content:center" id="intro-brand"><div class="mark">/</div><div class="h1" style="font-size:112px">AI Code Review</div></div>
+          <div style="font-size:40px;margin-top:26px;color:var(--ink2)" id="intro-sub">An open-source team of AI agents for every pull request.</div>
+          <div style="display:flex;gap:18px;justify-content:center;margin-top:64px" id="intro-models">
+            ${["Claude", "ChatGPT", "Gemini", "Any OpenAI-compatible model"].map((m) => `<div class="chip"><span class="dot"></span>${m}</div>`).join("")}
+          </div>
+          <div style="display:flex;gap:18px;justify-content:center;margin-top:22px" id="intro-hosts">${["GitHub", "Bitbucket"].map((m) => `<div class="chip" style="font-size:26px;color:var(--ink2)">${m}</div>`).join("")}</div>
+        </div>
+      </div>`),
+    close: () => add("close", `
+      <div style="position:absolute;inset:0;display:grid;place-items:center">
+        <div style="text-align:center;margin-top:-80px">
+          <div style="display:flex;align-items:center;gap:30px;justify-content:center" id="close-brand"><div class="mark">/</div><div class="h1" style="font-size:112px">AI Code Review</div></div>
+          <div style="font-size:40px;margin-top:26px;color:var(--ink2)" id="close-sub">Open source · MIT · Bring your own model</div>
+          <div style="display:flex;gap:18px;justify-content:center;margin-top:56px" id="close-chips">${["Specialist agents", "A verifier", "Memory", "Your models, your keys"].map((m) => `<div class="chip" style="font-size:26px"><span class="dot"></span>${m}</div>`).join("")}</div>
+        </div>
+      </div>`),
+  };
+
+  // Footage scenes ------------------------------------------------------------
+  for (const s of script.scenes) {
+    if (!s.clip) { cards[s.id]?.(); continue; }
+    const el = add(s.id, `
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><div class="url">${esc(s.clip.url ?? "")}</div></div>
+        <div class="view"><video muted playsinline preload="auto" src="../assets/clips/${s.clip.name}.mp4"></video><canvas width="2560" height="1440"></canvas></div>
+      </div>
+      <div class="badge" style="opacity:0"></div>
+      ${s.clip.label ? `<div class="label">${esc(s.clip.label)}</div>` : ""}`);
+    videos[s.id] = el.querySelector("video");
+    canvases[s.id] = el.querySelector("canvas");
+  }
+  await Promise.all(Object.values(videos).map((v) => (v.readyState >= 1 ? null : new Promise((r) => { v.addEventListener("loadedmetadata", r, { once: true }); v.addEventListener("error", r, { once: true }); }))));
+
+  /**
+   * Scene time -> clip time. Segments play at their speed (default 1x) unless
+   * marked "fit"; fit segments share whatever time the narration leaves. Each
+   * segment can carry a camera target {x, y, s} (the point of the page shown at
+   * the window centre, and the scale) and a badge.
+   */
+  const plans = {};
+  for (const s of script.scenes) {
+    if (!s.clip) continue;
+    const len = at[s.id]?.length ?? s.min ?? 8;
+    const segs = s.clip.segments.map((g) => ({ ...g, a: ct(s.clip.name, g.from), b: ct(s.clip.name, g.to) }));
+    const fixed = segs.filter((g) => !g.fit).reduce((n, g) => n + (g.b - g.a) / (g.speed ?? 1), 0);
+    const fitLen = segs.filter((g) => g.fit).reduce((n, g) => n + (g.b - g.a), 0);
+    const spare = Math.max(.5, len - fixed);
+    const squeeze = fixed > len - .5 && !segs.some((g) => g.fit) ? (len - .5) / fixed : 1;
+    let t = 0;
+    for (const g of segs) {
+      const dur = g.fit ? (fitLen ? ((g.b - g.a) / fitLen) * spare : 0) : ((g.b - g.a) / (g.speed ?? 1)) * squeeze;
+      g.t0 = t; g.t1 = t + dur; g.rate = (g.b - g.a) / Math.max(.001, dur);
+      t += dur;
+    }
+    plans[s.id] = segs;
+  }
+
+  // Segments with a "cue" start when the narration speaks that word; the segment
+  // before them ends there. Needs word timings (captions.json).
+  const cueWords = captions?.words ?? [];
+  const norm = (w) => w.toLowerCase().replace(/[^a-z0-9]/g, "");
+  for (const s of script.scenes) {
+    const segs = plans[s.id];
+    const sc = at[s.id];
+    if (!segs || !sc || !cueWords.length || !segs.some((g) => g.cue)) continue;
+    for (let i = 1; i < segs.length; i += 1) {
+      const g = segs[i];
+      if (!g.cue) continue;
+      const w = cueWords.find((x) => x.start >= sc.start && x.start < sc.start + sc.length && norm(x.text).startsWith(norm(g.cue)));
+      if (!w) continue;
+      const t = clamp(w.start - sc.start - .3, segs[i - 1].t0 + .3, sc.length - .3);
+      segs[i - 1].t1 = t; g.t0 = t;
+    }
+    for (let i = 0; i < segs.length; i += 1) {
+      if (segs[i + 1]?.cue) continue;
+      if (i + 1 < segs.length) segs[i + 1].t0 = segs[i].t1;
+    }
+    segs.at(-1).t1 = Math.max(segs.at(-1).t1, sc.length);
+    for (const g of segs) g.rate = (g.b - g.a) / Math.max(.001, g.t1 - g.t0);
+  }
+
+  /**
+   * Seek a clip, then copy that exact decoded frame onto the scene's canvas.
+   * The canvas is what is shown: a <video> element can still be painting the
+   * previous frame when "seeked" fires, a canvas copy cannot.
+   */
+  const seek = (id, time) => new Promise((resolve) => {
+    const v = videos[id];
+    const c = canvases[id];
+    const draw = () => { c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); c.dataset.at = String(time); resolve(); };
+    if (c.dataset.at === String(time)) return resolve();
+    if (Math.abs(v.currentTime - time) < 1e-4 && v.readyState >= 2) return draw();
+    v.addEventListener("seeked", draw, { once: true });
+    v.currentTime = time;
+  });
+
+  // Captions -----------------------------------------------------------------
+  let words = captions?.words;
+  if (!words) {
+    words = [];
+    for (const s of script.scenes) {
+      const sc = at[s.id]; if (!sc) continue;
+      const list = s.narration.split(/\s+/);
+      const from = sc.voiceStart ?? sc.start + .4; const span = sc.voice ?? sc.length - 1;
+      list.forEach((w, i) => words.push({ text: w, start: from + (span * i) / list.length, end: from + (span * (i + 1)) / list.length }));
+    }
+  }
+  const phrases = []; let cur = [];
+  for (const w of words) { cur.push(w); if (cur.length >= 9 || /[.!?:]$/.test(w.text)) { phrases.push(cur); cur = []; } }
+  if (cur.length) phrases.push(cur);
+  const capEl = document.getElementById("captions");
+
+  const local = (id, t) => { const s = at[id]; return s ? { lt: t - s.start, len: s.length, on: t >= s.start - .5 && t < s.start + s.length + .5 } : { lt: -1, len: 1, on: false }; };
+  const fade = (lt, len) => Math.min(out(lt / .5), 1 - ease((lt - (len - .45)) / .45));
+  const VIEW_W = 1728, VIEW_H = 972;
+
+  window.render = async (t) => {
+    const waits = [];
+    for (const [id, el] of Object.entries(scenes)) {
+      const { lt, len, on } = local(id, t);
+      el.style.opacity = on ? clamp(fade(lt, len)) : 0;
+      if (!on) continue;
+      if (id === "hook") {
+        el.querySelector("#hook-1").style.opacity = out(lt / .8);
+        el.querySelector("#hook-2").style.opacity = out((lt - .9) / .8);
+        const code = el.querySelector("#hook-code"); code.style.opacity = .85 * out((lt - .3) / 1); code.style.transform = `translateY(${-30 * ease(lt / len)}px)`;
+        el.querySelectorAll('[data-hot="1"]').forEach((r) => { r.style.background = `rgba(255,93,93,${.12 + .14 * Math.max(0, Math.sin(lt * 5)) * clamp((lt - 2) / 1)})`; });
+      } else if (id === "intro") {
+        el.querySelector("#intro-brand").style.opacity = out(lt / .7);
+        el.querySelector("#intro-sub").style.opacity = out((lt - .6) / .7);
+        [...el.querySelector("#intro-models").children].forEach((c, i) => { const p = out((lt - 2 - i * .35) / .5); c.style.opacity = p; c.style.transform = `translateY(${20 * (1 - p)}px)`; });
+        el.querySelector("#intro-hosts").style.opacity = out((lt - 4) / .6);
+      } else if (id === "close") {
+        el.querySelector("#close-brand").style.opacity = out(lt / .7);
+        el.querySelector("#close-sub").style.opacity = out((lt - .6) / .7);
+        [...el.querySelector("#close-chips").children].forEach((c, i) => { const p = out((lt - 1.4 - i * .3) / .5); c.style.opacity = p; c.style.transform = `translateY(${20 * (1 - p)}px)`; });
+      } else if (plans[id]) {
+        const segs = plans[id];
+        const x = clamp(lt, 0, len);
+        let i = segs.findIndex((g) => x < g.t1);
+        if (i === -1) i = segs.length - 1;
+        const g = segs[i];
+        const clipT = g.a + (clamp(x, g.t0, g.t1) - g.t0) * g.rate;
+        waits.push(seek(id, clipT));
+        // Camera: ease from the previous segment's target to this one's over the first second.
+        const prev = segs[i - 1]?.cam ?? segs[0].cam ?? { x: .5, y: .5, s: 1 };
+        const target = g.cam ?? prev;
+        const p = ease((x - g.t0) / 1);
+        const cam = { x: prev.x + (target.x - prev.x) * p, y: prev.y + (target.y - prev.y) * p, s: prev.s + (target.s - prev.s) * p };
+        const tx = clamp(VIEW_W / 2 - cam.x * VIEW_W * cam.s, VIEW_W - VIEW_W * cam.s, 0);
+        const ty = clamp(VIEW_H / 2 - cam.y * VIEW_H * cam.s, VIEW_H - VIEW_H * cam.s, 0);
+        canvases[id].style.transform = `translate(${tx}px, ${ty}px) scale(${cam.s})`;
+        const badge = el.querySelector(".badge");
+        if (g.badge) {
+          const secs = Math.round(g.b - g.a);
+          badge.textContent = g.badge.replace("{real}", secs >= 60 ? `${Math.floor(secs / 60)}m ${secs % 60}s` : `${secs}s`).replace("{speed}", `${Math.round(g.rate)}×`);
+          badge.style.opacity = Math.min(out((x - g.t0) / .3), 1 - out((x - g.t1 + .3) / .3));
+        } else badge.style.opacity = 0;
+      }
+    }
+    document.getElementById("glow").style.transform = `translate(${Math.sin(t / 6) * 120}px, ${Math.cos(t / 7) * 80}px)`;
+    const ph = phrases.find((p) => t >= p[0].start - .05 && t <= p[p.length - 1].end + .35);
+    capEl.innerHTML = ph ? `<div class="pill">${ph.map((w) => `<span class="${t >= w.start ? "on" : ""}">${esc(w.text)}</span>`).join("")}</div>` : "";
+    await Promise.all(waits);
+  };
+
+  await window.render(0);
+  window.ready = true;
+})().catch((e) => { document.body.insertAdjacentHTML("beforeend", `<pre style="color:#f55;font-size:24px;padding:40px;position:relative;z-index:99">${e.message}</pre>`); window.ready = true; });
+</script>
+</body>
+</html>

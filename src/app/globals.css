@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+/* Palette: cool paper, near-black ink, one cobalt accent reserved for actions and the live state.
+   Severity colours are separate from the accent. Tokens are named for their role, never their look,
+   and defined once here for light and dark. Components say text-ink or border-line. */
+:root {
+  --c-bg: #f6f6f8;
+  --c-surface: #ffffff;
+  --c-surface-2: #efeff3;
+  --c-ink: #0b0b0e;
+  --c-ink-2: #4b4c57;
+  --c-ink-3: #8a8b97;
+  --c-line: #e3e3ea;
+  --c-line-strong: #cfcfd8;
+  --c-accent: #1f5bff;
+  --c-accent-ink: #ffffff;
+  --c-accent-soft: #e8eeff;
+  --c-critical: #d1332f;
+  --c-high: #d9661a;
+  --c-medium: #b88a08;
+  --c-low: #7a7b88;
+  --c-good: #1b8a4a;
+  --shadow-card: 0 1px 2px rgba(11, 11, 14, 0.04), 0 12px 40px -12px rgba(11, 11, 14, 0.12);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --c-bg: #0c0c0f; --c-surface: #141418; --c-surface-2: #1b1b21;
+    --c-ink: #f3f3f6; --c-ink-2: #b1b2bd; --c-ink-3: #7c7d8a;
+    --c-line: #26262e; --c-line-strong: #363642;
+    --c-accent: #6f8fff; --c-accent-ink: #0c0c0f; --c-accent-soft: #182040;
+    --c-critical: #ff6b66; --c-high: #ff9a4d; --c-medium: #e2b93a; --c-low: #8e8f9c; --c-good: #4ccb7f;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 48px -16px rgba(0, 0, 0, 0.6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --c-bg: #0c0c0f; --c-surface: #141418; --c-surface-2: #1b1b21;
+  --c-ink: #f3f3f6; --c-ink-2: #b1b2bd; --c-ink-3: #7c7d8a;
+  --c-line: #26262e; --c-line-strong: #363642;
+  --c-accent: #6f8fff; --c-accent-ink: #0c0c0f; --c-accent-soft: #182040;
+  --c-critical: #ff6b66; --c-high: #ff9a4d; --c-medium: #e2b93a; --c-low: #8e8f9c; --c-good: #4ccb7f;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 48px -16px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface-2);
+  --color-ink: var(--c-ink);
+  --color-ink-2: var(--c-ink-2);
+  --color-ink-3: var(--c-ink-3);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-accent: var(--c-accent);
+  --color-accent-ink: var(--c-accent-ink);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-critical: var(--c-critical);
+  --color-high: var(--c-high);
+  --color-medium: var(--c-medium);
+  --color-low: var(--c-low);
+  --color-good: var(--c-good);
+  --shadow-card: var(--shadow-card);
+  --font-sans: var(--font-geist), -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius-card: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "ss01", "cv11";
+}
+h1, h2, h3, h4 { letter-spacing: -0.025em; text-wrap: balance; font-weight: 500; }
+code, kbd, pre { font-family: var(--font-mono); font-feature-settings: normal; }
+:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; border-radius: 4px; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Native range slider, styled once */
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; background: transparent; margin: 0; }
+input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--c-line-strong); }
+input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--c-line-strong); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--c-surface); border: 1px solid var(--c-line-strong); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); margin-top: -7px; }
+input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--c-surface); border: 1px solid var(--c-line-strong); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
+
+/* Review text is rendered as plain text; these only shape the pre blocks */
+.review-text { white-space: pre-wrap; word-break: break-word; }
+.caret { display: inline-block; width: 1.5px; height: 1.05em; background: var(--c-ink); vertical-align: -0.15em; margin-left: 1px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes rise { from { transform: translateY(8px); } to { transform: none; } }
+.rise { animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }

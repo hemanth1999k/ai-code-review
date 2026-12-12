@@ -1,0 +1,68 @@
+{
+  "title": "AI Code Review \u2014 launch demo",
+  "note": "Narration matches the real run on hemanth1999k/ai-code-review-demo#1 (2026-12-12): 4 inline findings, 7 confirmed / 0 refuted, 32 lookups, $0.38. The memory scene's reply is an illustrative example and is labelled so.",
+  "vocabulary": [
+    "AI Code Review",
+    "IDOR",
+    "CWE",
+    "Bitbucket",
+    "GitHub",
+    "Gemini",
+    "ChatGPT",
+    "Claude",
+    "slash ai-review",
+    "verifier"
+  ],
+  "scenes": [
+    {
+      "id": "hook",
+      "narration": "Every pull request is a chance to ship a security hole. Your reviewers are busy. Attackers aren't.",
+      "min": 6
+    },
+    {
+      "id": "intro",
+      "narration": "Meet AI Code Review: an open-source team of AI agents that reviews your pull requests on GitHub and Bitbucket, with Claude, ChatGPT, Gemini, or any model you bring.",
+      "min": 9
+    },
+    {
+      "id": "pr",
+      "narration": "Here's a real pull request: an invoice download, a user search, and an admin delete. Comment slash ai-review on it, or paste the link.",
+      "min": 8
+    },
+    {
+      "id": "team",
+      "narration": "A triage step plans the review. Then four specialists work in parallel: security, correctness, reliability, and bloat. Each one only hunts for its own kind of problem.",
+      "min": 10
+    },
+    {
+      "id": "verify",
+      "narration": "Before anything is posted, a verifier tries to prove every serious finding wrong. On this pull request, all seven held up.",
+      "min": 8
+    },
+    {
+      "id": "findings",
+      "narration": "What survives lands right on the changed lines. A SQL injection. An admin route with no admin check. An invoice anyone can download. And one we didn't plant: a search that leaks every user's email. Each with the exploit, the fix, and its CWE.",
+      "min": 17,
+      "cues": [
+        "SQL",
+        "admin",
+        "invoice",
+        "plant"
+      ]
+    },
+    {
+      "id": "memory",
+      "narration": "Reply 'by design', and the team remembers. That finding won't come back, on this pull request or the next.",
+      "min": 8
+    },
+    {
+      "id": "close",
+      "narration": "This deep review searched the whole repository, made thirty-two lookups, and cost thirty-eight cents. AI Code Review. Open source. Bring your own model.",
+      "min": 9,
+      "tail": 1.6
+    }
+  ],
+  "captionFixes": {
+    "root": "route"
+  }
+}

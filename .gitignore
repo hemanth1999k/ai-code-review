@@ -1,0 +1,20 @@
+node_modules
+.next
+out
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+coverage
+.data
+eval/results
+demo/.env.demo
+demo/out
+demo/assets/vo
+demo/assets/clips
+# Local editor and launch config
+.claude/
+# The old product page (describes v1); not part of this repo
+website/
