@@ -30,7 +30,7 @@ export interface ReviewOut {
   posted?: boolean;
   postedInline?: number;
   agents?: AgentOut[];
-  verifier?: { model: string; confirmed: number; refuted: number; uncertain: number; error?: string };
+  verifier?: { model: string; confirmed: number; refuted: number; uncertain: number; merged?: number; error?: string };
   reviewId?: number | null;
 }
 
@@ -93,7 +93,7 @@ export function ReviewResult({ result }: { result: ReviewOut }) {
                 <span>
                   {result.verifier.error
                     ? `did not finish: ${result.verifier.error}`
-                    : `${result.verifier.confirmed} confirmed · ${result.verifier.refuted} refuted and dropped · ${result.verifier.uncertain} unsure`}
+                    : `${result.verifier.confirmed} confirmed · ${result.verifier.refuted} refuted and dropped · ${result.verifier.uncertain} unsure${result.verifier.merged ? ` · ${result.verifier.merged} merged as repeats` : ""}`}
                 </span>
               </div>
             )}

@@ -28,7 +28,8 @@ function lineText(fx: Fixture, file: string, line: number | null): string {
 
 export function matches(fx: Fixture, e: Expected, f: Found): boolean {
   if (f.file !== e.file) return false;
-  if ((GROUPS[f.category] ?? f.category) !== (GROUPS[e.category] ?? e.category)) return false;
+  const group = (c: string) => GROUPS[c] ?? c;
+  if (![e.category, ...(e.also ?? [])].some((c) => group(c) === group(f.category))) return false;
   const want = norm(e.lineContains);
   const at = norm(lineText(fx, f.file, f.side === "new" ? f.line : null));
   return (at !== "" && (at.includes(want) || want.includes(at))) || norm(f.evidence).includes(want) || want.includes(norm(f.evidence));

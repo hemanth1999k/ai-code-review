@@ -19,7 +19,7 @@ import { CATEGORIES, parseJson, parseReview, severityRank, Triage, Verification,
 import { addUsage, askJson, collect, largeChangeLines, mergePlaced, NO_USAGE, placeOptions, posInt, ReviewError, unique, type Collected, type Usage } from "./core";
 import { costUsd, estimateTokens, limits, usageCostUsd } from "./cost";
 import { parseDiff, totals, type DiffFile } from "./diff";
-import { dropAnswered, fingerprintKey, placeFindings, type AnsweredKey, type Placed } from "./findings";
+import { dropAnswered, fingerprintKey, isAnswered, placeFindings, type AnsweredKey, type Placed } from "./findings";
 import { buildUserPrompt, DEEP_SYSTEM_PROMPT, SYSTEM_PROMPT, type AnsweredFinding } from "./prompt";
 import { availableProviders, ProviderError, type Provider } from "./providers";
 import { redact } from "./redact";
@@ -73,7 +73,7 @@ export interface ReviewResult {
   deep?: RepoToolStats;
   /** Who did what, for the summary, the web page and the history. */
   agents: AgentSummary[];
-  verifier?: { model: string; confirmed: number; refuted: number; uncertain: number; error?: string };
+  verifier?: { model: string; confirmed: number; refuted: number; uncertain: number; /** Repeats of another finding, folded into it. */ merged?: number; error?: string };
   /** Every finding that survived, and every one the verifier refuted, for the history. */
   findings: { finding: Found; placement: "inline" | "summary" | "minor" | "refuted" }[];
   /** The memory notes the reviewers were given. */
@@ -466,6 +466,8 @@ export interface VerdictEntry {
   verdict: Verdict;
   severity: Severity;
   reason: string;
+  /** The finding this one repeats, when the verifier says they are the same defect. */
+  duplicateOf?: string;
 }
 
 export interface VerifyRun {
@@ -543,7 +545,15 @@ export async function verifyFindings(p: Prepared, runs: AgentRun[], deps: StepDe
     const verdicts: VerdictEntry[] = [];
     for (const v of asked.value.verdicts) {
       const f = checked[v.id - 1];
-      if (f) verdicts.push({ id: findingId(f), verdict: v.verdict, severity: v.severity, reason: v.reason.slice(0, 600) });
+      if (!f) continue;
+      const same = v.duplicateOf ? checked[v.duplicateOf - 1] : undefined;
+      verdicts.push({
+        id: findingId(f),
+        verdict: v.verdict,
+        severity: v.severity,
+        reason: v.reason.slice(0, 600),
+        ...(same && same !== f ? { duplicateOf: findingId(same) } : {}),
+      });
     }
     return { ...base, ok: true, model: asked.model, verdicts, usage: asked.usage, costUsd: usageCostUsd(asked.model, asked.usage, env) };
   } catch (err) {
@@ -558,6 +568,48 @@ export async function verifyFindings(p: Prepared, runs: AgentRun[], deps: StepDe
 
 const worst = (a: Found, b: Found) => severityRank(a.severity) - severityRank(b.severity);
 const verdictRank = (v?: Verdict) => (v === "confirmed" ? 0 : v === undefined ? 1 : 2);
+
+/**
+ * Folds findings the verifier called the same defect into one, credited to
+ * everyone who found it and rated as the worst of them. Expects refuted
+ * findings to be gone already: if the kept one was refuted, the next of its
+ * group stands in, so a real defect is never lost with it.
+ *
+ * A dismissal covers the whole group, unless the dismissed finding was rated
+ * below the group: answering a small worry never hides a worse one.
+ */
+export function mergeDuplicates(findings: Found[], duplicateOf: ReadonlyMap<string, string>, isDismissed: (f: Found) => boolean = () => false): { kept: Found[]; merged: number; dismissed: number } {
+  const rootOf = (id: string) => {
+    const path = [id];
+    for (let next = duplicateOf.get(id); next !== undefined; next = duplicateOf.get(next)) {
+      // Two findings pointing at each other: settle on one of them, the same from either side.
+      if (path.includes(next)) return [...path.slice(path.indexOf(next))].sort()[0];
+      path.push(next);
+    }
+    return path[path.length - 1];
+  };
+  const groups = new Map<string, Found[]>();
+  for (const f of findings) {
+    const root = rootOf(findingId(f));
+    groups.set(root, [...(groups.get(root) ?? []), f]);
+  }
+  const kept: Found[] = [];
+  let merged = 0;
+  let dismissed = 0;
+  for (const [root, group] of groups) {
+    const severity = [...group].sort(worst)[0].severity;
+    merged += group.length - 1;
+    if (group.some((f) => severityRank(f.severity) <= severityRank(severity) && isDismissed(f))) {
+      dismissed += 1;
+      continue;
+    }
+    // Speak through a finding nobody has answered, or the later memory check would drop the group.
+    const open = group.filter((f) => !isDismissed(f));
+    const lead = open.find((f) => findingId(f) === root) ?? [...open].sort((a, b) => worst(a, b) || verdictRank(a.verdict) - verdictRank(b.verdict))[0];
+    kept.push(group.length === 1 ? lead : { ...lead, severity, foundBy: unique([lead, ...group].flatMap((f) => f.foundBy), 20) });
+  }
+  return { kept, merged, dismissed };
+}
 
 /**
  * Applies the verifier's verdicts, the comment cap, and every kind of memory,
@@ -586,7 +638,12 @@ export function finishReview(p: Prepared, runs: AgentRun[], verification: Verify
     return { ...f, severity: v.severity, verdict: v.verdict, verdictReason: v.reason };
   };
 
-  const main = [...pooled.placed.inline, ...pooled.placed.summaryOnly].map((f) => judge(f as Found)).filter((f): f is Found => f !== null);
+  const standing = [...pooled.placed.inline, ...pooled.placed.summaryOnly].map((f) => judge(f as Found)).filter((f): f is Found => f !== null);
+  // Several agents often report one defect: one comment for it, credited to all of them.
+  const duplicateOf = new Map([...byId.values()].flatMap((v) => (v.duplicateOf ? [[v.id, v.duplicateOf] as const] : [])));
+  const answered: AnsweredKey[] = [...p.answered, ...p.memory.dismissed];
+  const folded = mergeDuplicates(standing, duplicateOf, (f) => isAnswered(f, answered));
+  const main = folded.kept;
   const minor = [...(pooled.placed.minor as Found[])];
   const inlineCandidates: Found[] = [];
   const summaryOnly: Found[] = [];
@@ -603,8 +660,8 @@ export function finishReview(p: Prepared, runs: AgentRun[], verification: Verify
 
   // The team's answers: replies on this pull request, and dismissals from earlier ones.
   const before = placed.inline.length + placed.summaryOnly.length + placed.minor.length;
-  placed = dropAnswered(placed, [...p.answered, ...p.memory.dismissed]).placed;
-  const remembered = before - (placed.inline.length + placed.summaryOnly.length + placed.minor.length);
+  placed = dropAnswered(placed, answered).placed;
+  const remembered = folded.dismissed + before - (placed.inline.length + placed.summaryOnly.length + placed.minor.length);
 
   // One review out of many.
   const lead = (ok.find((r) => r.specialist === "correctness") ?? ok.find((r) => r.specialist === "generalist") ?? ok[0]).review!;
@@ -647,11 +704,8 @@ export function finishReview(p: Prepared, runs: AgentRun[], verification: Verify
 
   const models = unique(ok.map((r) => r.model), 6);
   const model = verification?.ok ? `${models.join(" + ")}, verified by ${verification.model}` : models.join(" + ");
-  const counts = { confirmed: 0, refuted: refuted.length, uncertain: 0 };
-  for (const v of verification?.verdicts ?? []) {
-    if (v.verdict === "confirmed") counts.confirmed += 1;
-    if (v.verdict === "uncertain") counts.uncertain += 1;
-  }
+  const verified = (v: Verdict) => (verification?.verdicts ?? []).filter((x) => x.verdict === v).length;
+  const counts = { confirmed: verified("confirmed"), refuted: refuted.length, uncertain: verified("uncertain") };
 
   const agents: AgentSummary[] = runs.map((r) => ({
     key: r.key,
@@ -667,7 +721,7 @@ export function finishReview(p: Prepared, runs: AgentRun[], verification: Verify
     : [
         ...agents.map((a) => ({ label: a.label, model: a.model, detail: a.error ? `did not finish: ${a.error}` : `${a.findings} finding${a.findings === 1 ? "" : "s"}` })),
         ...(verification
-          ? [{ label: "Verifier", model: verification.model, detail: verification.ok ? `${counts.confirmed} confirmed, ${counts.refuted} refuted and dropped, ${counts.uncertain} unsure` : `did not finish: ${verification.error}` }]
+          ? [{ label: "Verifier", model: verification.model, detail: verification.ok ? `${counts.confirmed} confirmed, ${counts.refuted} refuted and dropped, ${counts.uncertain} unsure${folded.merged ? `, ${folded.merged} repeat${folded.merged === 1 ? "" : "s"} merged` : ""}` : `did not finish: ${verification.error}` }]
           : []),
       ];
 
@@ -722,7 +776,7 @@ export function finishReview(p: Prepared, runs: AgentRun[], verification: Verify
     seconds: Math.round((Date.now() - p.started) / 100) / 10,
     deep,
     agents,
-    verifier: verification ? { model: verification.model, ...counts, ...(verification.error ? { error: verification.error } : {}) } : undefined,
+    verifier: verification ? { model: verification.model, ...counts, ...(folded.merged ? { merged: folded.merged } : {}), ...(verification.error ? { error: verification.error } : {}) } : undefined,
     findings,
     memoryUsed: p.memory.notes.length,
   };

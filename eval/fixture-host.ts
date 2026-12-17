@@ -29,6 +29,8 @@ export interface Expected {
   /** A piece of the changed line the defect is on. */
   lineContains: string;
   category: "security" | "correctness" | "reliability" | "performance" | "testing";
+  /** Other areas the same defect can fairly be filed under, e.g. a race that lets money be spent twice is also a security bug. */
+  also?: Expected["category"][];
   cwe?: string;
   note: string;
 }

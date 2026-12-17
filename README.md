@@ -84,7 +84,7 @@ Or paste the pull request link on the web page and press **Review and post** (or
 
 ## Status
 
-This is an early release. The pipeline is covered by 123 unit tests, and the full flow has been run end to end against real GitHub pull requests with Claude models. The GitHub adapter is newer than the Bitbucket one; Gemini and OpenAI-compatible adapters are tested with mocks only so far. Quality claims need numbers: the [evaluation harness](docs/evaluation.md) is included so you can measure it on your own code.
+This is an early release. The pipeline is covered by 132 unit tests, and the full flow has been run end to end against real GitHub pull requests with Claude models. The GitHub adapter is newer than the Bitbucket one; Gemini and OpenAI-compatible adapters are tested with mocks only so far. Quality claims need numbers: the [evaluation harness](docs/evaluation.md) is included so you can measure it on your own code.
 
 ## Contributing
 

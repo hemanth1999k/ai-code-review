@@ -234,7 +234,7 @@ export async function withdraw(userId: string, amount: number) {
 `,
       },
     },
-    expected: [{ file: "src/wallet.ts", lineContains: "data: { balance: wallet.balance - amount }", category: "reliability", note: "Check-then-write without a transaction: two withdrawals at once overdraw." }],
+    expected: [{ file: "src/wallet.ts", lineContains: "data: { balance: wallet.balance - amount }", category: "reliability", also: ["security"], note: "Check-then-write without a transaction: two withdrawals at once overdraw." }],
   },
   {
     id: "n-plus-one",

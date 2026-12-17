@@ -77,12 +77,13 @@ export const VERIFY_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["id", "verdict", "severity", "reason"],
+        required: ["id", "verdict", "severity", "reason", "duplicateOf"],
         properties: {
           id: { type: "integer" },
           verdict: { type: "string", enum: [...VERDICTS] },
           severity: { type: "string", enum: [...SEVERITIES] },
           reason: str,
+          duplicateOf: { type: ["integer", "null"] },
         },
       },
     },

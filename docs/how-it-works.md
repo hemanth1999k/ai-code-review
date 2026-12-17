@@ -83,6 +83,7 @@ A strong model (by default the strongest available sibling, e.g. Claude Opus, or
 
 - **Refuted** findings are dropped (and kept in history as refuted).
 - Confirmed ones say so on the comment.
+- **Repeats are merged.** The specialists work separately, so two of them can report one defect under different categories. The verifier sees every finding side by side and marks the repeats; they become one comment, credited to every agent that found it, with the worst severity among them. Two different problems on the same line stay separate.
 - At most `VERIFY_MAX_FINDINGS` are checked, worst first.
 
 ## 8. Memory is applied, and the result is rendered

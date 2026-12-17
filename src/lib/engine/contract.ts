@@ -112,6 +112,8 @@ export const Verification = z.object({
         verdict: z.enum(VERDICTS),
         severity: z.enum(SEVERITIES),
         reason: z.string().trim().min(1).max(600),
+        /** The id of another finding that reports the same defect, when this one repeats it. */
+        duplicateOf: z.number().int().min(1).nullable().optional().catch(null),
       }),
     )
     .max(100),
