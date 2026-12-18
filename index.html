@@ -122,12 +122,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Video */
 .video-sec { padding: 0 0 40px; }
-.player { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); background: #0b0b0e; aspect-ratio: 16 / 9; }
-.player video { display: block; width: 100%; height: 100%; object-fit: cover; background: #0b0b0e; }
-.play { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 12%; border: 0; background: transparent; color: #fff; }
-.play span { display: inline-flex; align-items: center; gap: 12px; height: 54px; padding: 0 22px 0 8px; border-radius: 999px; background: rgba(255,255,255,.14); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.22); font-size: 15px; font-weight: 500; transition: background .15s; }
+.player { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); background: #fff; aspect-ratio: 16 / 9; }
+.player video { display: block; width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.play { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 7%; border: 0; background: transparent; color: #fff; }
+.play span { display: inline-flex; align-items: center; gap: 12px; height: 54px; padding: 0 22px 0 8px; border-radius: 999px; background: rgba(11,11,16,.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 20px 40px -18px rgba(11,11,16,.55); font-size: 15px; font-weight: 500; transition: background .15s; }
 .play span i { width: 40px; height: 40px; border-radius: 50%; background: #fff; color: #0b0b0e; display: grid; place-items: center; }
-.play:hover span { background: rgba(255,255,255,.22); }
+.play:hover span { background: rgba(11,11,16,.94); }
 .play small { font-family: var(--font-mono); font-size: 12.5px; opacity: .75; font-weight: 400; }
 .player.playing .play { display: none; }
 @media (max-width: 600px) { .play { justify-content: flex-end; padding: 0 12px 12px 0; } .play span { height: auto; padding: 4px; font-size: 0; gap: 0; } .play span i { width: 40px; height: 40px; } .play small { display: none; } }
@@ -364,7 +364,7 @@ footer .maker { color: var(--ink-2); }
     <p class="lede">Comment <code>/ai-review</code> on a GitHub or Bitbucket pull request. A triage step plans the review, four specialist agents review it in parallel, a verifier tries to prove every serious finding wrong, and what survives lands on the changed lines. Bring any model, host it yourself, and stay in control.</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="https://github.com/hemanth1999k/ai-code-review"><svg width="16" height="16"><use href="#gh"/></svg>View on GitHub</a>
-      <a class="btn btn-ghost" href="#demo">Watch the demo <span style="color:var(--ink-3)">1:44</span></a>
+      <a class="btn btn-ghost" href="#demo">Watch the film <span style="color:var(--ink-3)">1:18</span></a>
     </div>
     <div class="hosts" aria-label="Works with GitHub and Bitbucket">
       <span class="hosts-label">Works with</span>
@@ -383,12 +383,12 @@ footer .maker { color: var(--ink-2); }
 <div class="video-sec" id="demo">
   <div class="wrap">
     <div class="player" id="player">
-      <video id="video" src="assets/demo.mp4" poster="assets/poster.jpg" preload="metadata" playsinline controls aria-label="Demo video: AI Code Review reviewing a real pull request"></video>
-      <button class="play" id="playBtn" type="button" aria-label="Play the demo video, 1 minute 44 seconds, with narration">
-        <span><i><svg width="14" height="14" viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg></i>Watch the demo <small>1:44 · sound on</small></span>
+      <video id="video" src="assets/launch-film.mp4" poster="assets/launch-film-poster.jpg" preload="metadata" playsinline controls aria-label="Launch film: how AI Code Review reviews a pull request"></video>
+      <button class="play" id="playBtn" type="button" aria-label="Play the launch film, 1 minute 18 seconds, with narration">
+        <span><i><svg width="14" height="14" viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg></i>Watch the film <small>1:18 · sound on</small></span>
       </button>
     </div>
-    <p class="video-note">Real screen recordings: the app reviewing a pull request in a scratch repository with deliberate security bugs, and what it posted on GitHub. The wait while the agents work is sped up and labelled in the video.</p>
+    <p class="video-note">The screens are redrawn as animation. The findings, the 31 lookups and the $0.31 cost come from a real review of a demo pull request with deliberate security bugs.</p>
   </div>
 </div>
 
